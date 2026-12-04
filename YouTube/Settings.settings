@@ -8,11 +8,11 @@
     <Setting Name="DownloadFolder" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-    <Setting Name="InstanceType" Type="System.String" Scope="User">
-      <Value Profile="(Default)">Unknown</Value>
-    </Setting>
     <Setting Name="VideoQuality" Type="System.String" Scope="User">
       <Value Profile="(Default)">360p</Value>
+    </Setting>
+    <Setting Name="SupportedFormats" Type="System.String" Scope="User">
+      <Value Profile="(Default)">18,22,37,17</Value>
     </Setting>
     <Setting Name="AutoPlayVideo" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
@@ -34,6 +34,9 @@
     </Setting>
     <Setting Name="DownloadBeforePlay" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="BrowseLayout" Type="System.String" Scope="User">
+      <Value Profile="(Default)">List</Value>
     </Setting>
   </Settings>
 </SettingsFile>

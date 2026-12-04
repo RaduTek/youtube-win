@@ -13,8 +13,9 @@ namespace YouTube.Data
         [XmlElement("category", Namespace = Xmlns.Media)]
         public MediaCategory Category { get; set; }
 
+        // one per stream format offered by the API; feeds usually only list the default stream
         [XmlElement("content", Namespace = Xmlns.Media)]
-        public MediaContent Content { get; set; }
+        public List<MediaContent> Contents { get; set; }
 
         [XmlElement("description", Namespace = Xmlns.Media)]
         public MediaDescription Description { get; set; }
@@ -75,6 +76,9 @@ namespace YouTube.Data
 
         [XmlAttribute("format", Namespace = Xmlns.YouTube)]
         public int Format { get; set; }
+
+        [XmlAttribute("isDefault")]
+        public bool IsDefault { get; set; }
     }
 
     public class MediaDescription

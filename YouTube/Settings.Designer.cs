@@ -47,17 +47,6 @@ namespace YouTube {
             }
         }
         
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("Unknown")]
-        public string InstanceType {
-            get {
-                return ((string)(this["InstanceType"]));
-            }
-            set {
-                this["InstanceType"] = value;
-            }
-        }
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
@@ -68,6 +57,18 @@ namespace YouTube {
             }
             set {
                 this["VideoQuality"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("18,22,37,17")]
+        public string SupportedFormats {
+            get {
+                return ((string)(this["SupportedFormats"]));
+            }
+            set {
+                this["SupportedFormats"] = value;
             }
         }
         
@@ -152,6 +153,18 @@ namespace YouTube {
             }
             set {
                 this["DownloadBeforePlay"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("List")]
+        public string BrowseLayout {
+            get {
+                return ((string)(this["BrowseLayout"]));
+            }
+            set {
+                this["BrowseLayout"] = value;
             }
         }
     }

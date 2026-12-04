@@ -10,7 +10,8 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>YouTube</RootNamespace>
     <AssemblyName>YouTube</AssemblyName>
-    <TargetFrameworkVersion>v2.0</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <FileAlignment>512</FileAlignment>
     <IsWebBootstrapper>true</IsWebBootstrapper>
     <PublishUrl>\\raduserver.home.radutek.uk\ServerAppData\wwwroot\pub\ClickOnce\</PublishUrl>
@@ -30,7 +31,7 @@
     <MinimumRequiredVersion>2.2.0.0</MinimumRequiredVersion>
     <OpenBrowserOnPublish>false</OpenBrowserOnPublish>
     <ApplicationRevision>0</ApplicationRevision>
-    <ApplicationVersion>2.3.0.%2a</ApplicationVersion>
+    <ApplicationVersion>3.0.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <PublishWizardCompleted>true</PublishWizardCompleted>
     <BootstrapperEnabled>false</BootstrapperEnabled>
@@ -56,7 +57,7 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>Youtube.ico</ApplicationIcon>
+    <ApplicationIcon>YouTube.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup>
     <ManifestCertificateThumbprint>74EB5C06B0DD9D24C8CFD5E1F44E509D112AC680</ManifestCertificateThumbprint>
@@ -82,302 +83,116 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>.\Interop.WMPLib.dll</HintPath>
     </Reference>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="PresentationFramework.Aero">
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System" />
-    <Reference Include="System.Data" />
+    <Reference Include="System.Core" />
     <Reference Include="System.Deployment" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
+    <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Controls\SearchBox.cs">
-      <SubType>UserControl</SubType>
+    <!-- a Page, not an ApplicationDefinition: App.Main is our own (command line, settings upgrade) -->
+    <Page Include="App.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="App.xaml.cs">
+      <DependentUpon>App.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Controls\SearchBox.Designer.cs">
-      <DependentUpon>SearchBox.cs</DependentUpon>
+    <Page Include="MainWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="MainWindow.xaml.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Forms\BrowseForm.cs">
-      <SubType>Form</SubType>
+    <Page Include="Views\BrowseView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="Views\BrowseView.xaml.cs">
+      <DependentUpon>BrowseView.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Forms\BrowseForm.Designer.cs">
-      <DependentUpon>BrowseForm.cs</DependentUpon>
+    <Page Include="Views\WatchView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="Views\WatchView.xaml.cs">
+      <DependentUpon>WatchView.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>Resources.resx</DependentUpon>
+    <Page Include="Views\SettingsWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="Views\SettingsWindow.xaml.cs">
+      <DependentUpon>SettingsWindow.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Utils\DataApi.cs" />
+    <Compile Include="Views\BrowseItemsPanel.cs" />
+    <Compile Include="Views\ViewModels.cs" />
+    <Page Include="Themes\Colors.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Themes\Controls.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Themes\Templates.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="Themes\Converters.cs" />
+    <Compile Include="Themes\IconExtension.cs" />
+    <Compile Include="Controls\IconButtons.cs" />
+    <Compile Include="Controls\ScrollHelper.cs" />
+    <Compile Include="Controls\SeekBar.cs" />
+    <Compile Include="Controls\Thumbnail.cs" />
+    <Compile Include="Api\GDataClient.cs" />
+    <Compile Include="Api\StreamSelector.cs" />
     <Compile Include="Data\Data.cs" />
     <Compile Include="Data\Entry.cs" />
     <Compile Include="Data\Feed.cs" />
     <Compile Include="Data\Media.cs" />
-    <Compile Include="Utils\DownloadUtil.cs" />
-    <Compile Include="Utils\LocalFeed.cs" />
-    <Compile Include="Utils\PlaybackQueue.cs" />
-    <Compile Include="Utils\NavigationHistory.cs" />
-    <Compile Include="ExControls\ExButton.cs">
-      <SubType>Component</SubType>
+    <Compile Include="Player\NativeMethods.cs" />
+    <Compile Include="Player\OverlayWindow.cs" />
+    <Compile Include="Player\PlayerController.cs" />
+    <Compile Include="Player\PlayerHostForm.cs">
+      <SubType>Form</SubType>
     </Compile>
-    <Compile Include="ExControls\ExControl.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="ExControls\ExControlTheme.cs" />
-    <Compile Include="ExControls\ExPanel.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="ExControls\ExResourceManager.cs" />
-    <Compile Include="ExControls\ExSeekBar.cs" />
-    <Compile Include="ExControls\ExUtils.cs" />
-    <Compile Include="ExControls\ExWebBrowser.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="ExControls\NinePatchImage.cs" />
-    <Compile Include="Utils\PlaylistUtil.cs" />
-    <Compile Include="Program.cs" />
+    <Compile Include="Player\VideoSurface.cs" />
+    <Compile Include="Services\Async.cs" />
+    <Compile Include="Services\DownloadManager.cs" />
+    <Compile Include="Services\LocalFeed.cs" />
+    <Compile Include="Services\NavigationHistory.cs" />
+    <Compile Include="Services\PlaybackQueue.cs" />
+    <Compile Include="Services\ThumbnailLoader.cs" />
+    <Compile Include="Services\Utils.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Forms\SettingsDialog.cs">
-      <SubType>Form</SubType>
+    <Compile Include="Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
-    <Compile Include="Forms\SettingsDialog.Designer.cs">
-      <DependentUpon>SettingsDialog.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Utils\Utils.cs" />
-    <Compile Include="Forms\WatchForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\WatchForm.Designer.cs">
-      <DependentUpon>WatchForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Utils\WebFrameConnector.cs" />
-    <EmbeddedResource Include="Controls\SearchBox.resx">
-      <DependentUpon>SearchBox.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\BrowseForm.resx">
-      <DependentUpon>BrowseForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <SubType>Designer</SubType>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\SettingsDialog.resx">
-      <DependentUpon>SettingsDialog.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\WatchForm.resx">
-      <DependentUpon>WatchForm.cs</DependentUpon>
-    </EmbeddedResource>
     <None Include="app.config" />
     <None Include="app.manifest" />
     <None Include="Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
-    <Compile Include="Settings.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-    </Compile>
     <None Include="YouTube_TemporaryKey.pfx" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Resources\SearchTextBoxDark.png" />
-    <None Include="Resources\SearchButtonDark_Hover.png" />
-    <None Include="Resources\SearchButtonDark_Normal.png" />
-    <None Include="Resources\SearchButtonDark_Pressed.png" />
-    <None Include="Resources\SearchButtonDark_Disabled.png" />
-    <None Include="Resources\SearchTextBox_Focused.png" />
-    <None Include="Resources\SearchTextBoxDark_Focused.png" />
-    <None Include="Resources\HeaderButton_Pressed.png" />
-    <None Include="Resources\HeaderButton_Hover.png" />
-    <None Include="Resources\HeaderDarkButton_Hover.png" />
-    <None Include="Resources\HeaderDarkButton_Pressed.png" />
-    <Content Include="Res\Button28.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\Button92.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\ButtonIcons.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\DescriptionSeparator.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\QueueCurrentItemBack.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\SidebarTabsBack.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\VideoTab.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\VideoTabHover.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\VideoTabsBack.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\VideoTabSelected.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\nothumb.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\About_logo.png" />
-    <None Include="Resources\AddToList.png" />
-    <None Include="Resources\SearchButton_Normal.png" />
-    <None Include="Resources\SearchButton_Disabled.png" />
-    <None Include="Resources\SearchButton_Hover.png" />
-    <None Include="Resources\SearchButton_Pressed.png" />
-    <None Include="Resources\SearchTextBox.png" />
-    <None Include="Resources\PopupHeader.png" />
     <None Include="AxInterop.WMPLib.dll" />
     <None Include="Interop.WMPLib.dll" />
-    <None Include="Resources\WatchHeader.png" />
-    <None Include="Resources\WatchHeaderLogo.png" />
-    <None Include="Resources\PlayerControlsBack.png" />
-    <Content Include="Res\RelatedBack.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\PlayerPause.png" />
-    <None Include="Resources\PlayerPlay.png" />
-    <None Include="Resources\PlayerNext.png" />
-    <None Include="Resources\PlayerPrev.png" />
-    <None Include="Resources\PlayerButton_Hover.png" />
-    <None Include="Resources\PlayerButton_Normal.png" />
-    <None Include="Resources\PlayerButton_Pressed.png" />
-    <None Include="Resources\PlayerExitFullscreen.png" />
-    <None Include="Resources\PlayerFullscreen.png" />
-    <None Include="Resources\PlayerLarge.png" />
-    <None Include="Resources\PlayerNormal.png" />
-    <Content Include="Res\PlayerThumbPlay.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\ThumbPlay.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\ThumbQueue.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\ThumbRemove.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\ThumbDownload.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\common.js">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\PlayerVolumeMax.png" />
-    <None Include="Resources\PlayerVolumeMed.png" />
-    <None Include="Resources\PlayerVolumeMin.png" />
-    <None Include="Resources\PlayerMute.png" />
-    <Content Include="Res\Loading16.gif">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\Loading32.gif">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\LoadingDark16.gif">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\LoadingDark32.gif">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\BrowseHeader.png" />
-    <None Include="Resources\BrowseHeaderLogo.png" />
-    <None Include="Resources\PlayerExitFullscreen_Hover.png" />
-    <None Include="Resources\PlayerFullscreen_Hover.png" />
-    <None Include="Resources\PlayerLarge_Hover.png" />
-    <Content Include="Res\GuideSelected.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\GuideHover.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\FeedIcons.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\BrowseToWatch_Pressed.png" />
-    <None Include="Resources\BrowseToWatch.png" />
-    <None Include="Resources\BrowseToWatch_Hover.png" />
-    <None Include="Resources\BrowseToWatch_Disabled.png" />
-    <None Include="Templates\browseError.html" />
-    <Content Include="Res\PlayerLoadingShade.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\PlayerPlay_Hover.png" />
-    <None Include="Resources\PlayerVolumeMax_Hover.png" />
-    <None Include="Resources\PlayerVolumeMed_Hover.png" />
-    <None Include="Resources\PlayerVolumeMin_Hover.png" />
-    <None Include="Resources\PlayerMute_Hover.png" />
-    <None Include="Resources\PlayerNormal_Hover.png" />
-    <None Include="Resources\PlayerPause_Hover.png" />
-    <Content Include="Res\PlayerThumbReplay.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\ratings.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Res\RelatedItemBack.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Resources\SeekBarThumb_Hover.png" />
-    <None Include="Resources\SeekBarThumb_Normal.png" />
-    <None Include="Resources\SeekBar_Buffer.png" />
-    <None Include="Resources\SeekBar_Fill.png" />
-    <None Include="Resources\SeekBar_Track.png" />
-    <None Include="Resources\SeekBarThumb_Pressed.png" />
-    <None Include="Templates\guide.html" />
-    <None Include="Resources\SettingsDark.png" />
-    <None Include="Resources\SettingsDark_Hover.png" />
-    <None Include="Resources\SettingsDark_Pressed.png" />
-    <None Include="Resources\DownloadsDark.png" />
-    <None Include="Resources\DownloadsDark_Hover.png" />
-    <None Include="Resources\DownloadsDark_Pressed.png" />
-    <None Include="Resources\DownloadsLight.png" />
-    <None Include="Resources\DownloadsLight_Hover.png" />
-    <None Include="Resources\DownloadsLight_Pressed.png" />
-    <None Include="Resources\SettingsLight.png" />
-    <None Include="Resources\SettingsLight_Hover.png" />
-    <None Include="Resources\SettingsLight_Pressed.png" />
-    <Content Include="Res\styles.css">
-      <SubType>Component</SubType>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <None Include="Templates\videoCover.html" />
-    <None Include="Templates\browseResultsItem.html" />
-    <None Include="Templates\videoItem.html" />
-    <None Include="Templates\browseResults.html" />
-    <None Include="Templates\videoRelated.html" />
-    <None Include="Templates\videoDetails.html" />
-    <None Include="Templates\videoComment.html" />
-    <None Include="Templates\videoQueueItem.html" />
-    <None Include="Templates\downloadItem.html" />
-    <None Include="Resources\WatchVideoLarge.png" />
-    <None Include="Resources\WatchVideoLarge_Disabled.png" />
-    <None Include="Resources\WatchVideoLarge_Hover.png" />
-    <None Include="Resources\WatchVideoLarge_Pressed.png" />
-    <None Include="Resources\WatchVideoNormal.png" />
-    <None Include="Resources\WatchVideoNormal_Disabled.png" />
-    <None Include="Resources\WatchVideoNormal_Hover.png" />
-    <None Include="Resources\WatchVideoNormal_Pressed.png" />
-    <None Include="Resources\WatchToBrowse_Pressed.png" />
-    <None Include="Resources\WatchToBrowse.png" />
-    <None Include="Resources\WatchToBrowse_Hover.png" />
-    <None Include="Resources\WatchToBrowse_Disabled.png" />
-    <None Include="Resources\BackLight.png" />
-    <None Include="Resources\BackLight_Hover.png" />
-    <None Include="Resources\BackLight_Pressed.png" />
-    <None Include="Resources\BackLight_Disabled.png" />
-    <None Include="Resources\BackDark.png" />
-    <None Include="Resources\BackDark_Hover.png" />
-    <None Include="Resources\BackDark_Pressed.png" />
-    <None Include="Resources\BackDark_Disabled.png" />
-    <Content Include="Templates\videoDetailsContent.html" />
-    <Content Include="Youtube.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Icons\96\*.png" />
+    <Resource Include="Assets\Icons\120\*.png" />
+    <Resource Include="YouTube.ico" />
   </ItemGroup>
   <ItemGroup>
     <BootstrapperPackage Include="Microsoft.Net.Client.3.5">

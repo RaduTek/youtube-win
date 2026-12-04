@@ -26,6 +26,11 @@ namespace YouTube.Data
         [XmlElement("group", Namespace = Xmlns.Media)]
         public MediaGroup Media { get; set; }
 
+        // Id field of local feed entries saved before the media group's yt:videoid was used
+        // (subscriptions from older versions); moved into Media when a local feed is loaded
+        [XmlElement("youTubeId", Namespace = Xmlns.Atom)]
+        public YouTubeVideoId LegacyId { get; set; }
+
         [XmlElement("rating", Namespace = Xmlns.YouTube)]
         public YtRating Rating { get; set; }
 
@@ -58,8 +63,19 @@ namespace YouTube.Data
 
     public class Author
     {
+        // channel handle (or id), also used as the channel key for subscriptions
         [XmlElement("name")]
         public string Name { get; set; }
+
+        // channel title, when the server sends it
+        [XmlElement("displayName")]
+        public string DisplayName { get; set; }
+
+        [XmlIgnore]
+        public string Title
+        {
+            get { return string.IsNullOrEmpty(DisplayName) ? Name : DisplayName; }
+        }
 
         [XmlElement("uri")]
         public string Uri { get; set; }

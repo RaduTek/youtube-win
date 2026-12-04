@@ -1,0 +1,257 @@
+<UserControl x:Class="YouTube.Views.WatchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:YouTube.Controls"
+             xmlns:t="clr-namespace:YouTube.Themes"
+             xmlns:v="clr-namespace:YouTube.Views"
+             Background="{StaticResource VideoBackgroundBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="280" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Video, player controls and details -->
+        <Grid x:Name="MainColumn" SizeChanged="MainColumn_SizeChanged">
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="VideoRow" Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition x:Name="DetailsRow" Height="154" />
+            </Grid.RowDefinitions>
+
+            <!-- The WMP window is placed over this area; cover screens are shown here when there's no video frame -->
+            <Grid x:Name="VideoArea" Background="Black" ClipToBounds="True" MouseMove="VideoArea_MouseMove">
+                <!-- the 16:9 part of the 4:3 thumbnail, as large as the video area allows -->
+                <Viewbox Stretch="Uniform">
+                    <Grid Width="480" Height="270" ClipToBounds="True">
+                        <c:Thumbnail x:Name="CoverThumbnail" HighQuality="True" DecodeWidth="480" />
+                    </Grid>
+                </Viewbox>
+
+                <!-- start: play button over the thumbnail -->
+                <Grid x:Name="StartCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
+                      MouseLeftButtonUp="StartCover_Click">
+                    <Image Source="{t:Icon PlayerThumbPlay}" Style="{StaticResource IconImage}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- loading -->
+                <Grid x:Name="LoadingCover" Visibility="Collapsed">
+                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                    <Control Style="{StaticResource LoadingSpinner}" Foreground="White" />
+                </Grid>
+
+                <!-- end of video / queue: replay -->
+                <Grid x:Name="EndCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
+                      MouseLeftButtonUp="EndCover_Click">
+                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                    <Image Source="{t:Icon PlayerThumbReplay}" Style="{StaticResource IconImage}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- message (download progress, error) -->
+                <Grid x:Name="MessageCover" Visibility="Collapsed">
+                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                    <Border Background="{StaticResource CoverBoxBrush}" CornerRadius="4" Padding="16,12"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="400">
+                        <StackPanel>
+                            <TextBlock x:Name="MessageText" Foreground="White" FontSize="13" TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                            <Button x:Name="MessageAction" Style="{StaticResource LinkButtonDark}" HorizontalAlignment="Center"
+                                    Margin="0,8,0,0" Click="MessageAction_Click" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- keyboard help (F1) -->
+                <Grid x:Name="HelpCover" Visibility="Collapsed" Background="Transparent"
+                      MouseLeftButtonUp="HelpCover_Click">
+                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                    <Border Background="{StaticResource CoverBoxBrush}" CornerRadius="4" Padding="16,12"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid TextElement.Foreground="White">
+                            <Grid.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Margin" Value="0,1,16,1" />
+                                </Style>
+                            </Grid.Resources>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.ColumnSpan="2" Text="Keyboard shortcuts" FontWeight="Bold" FontSize="13" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="1" Text="Space, K" FontWeight="Bold" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Play / pause" />
+                            <TextBlock Grid.Row="2" Text="Left, J / Right, L" FontWeight="Bold" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Seek back / forward 5 seconds (1 with Shift)" />
+                            <TextBlock Grid.Row="3" Text="0 - 9" FontWeight="Bold" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="Seek to 0% - 90% of the video" />
+                            <TextBlock Grid.Row="4" Text="Up / Down" FontWeight="Bold" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="Volume up / down" />
+                            <TextBlock Grid.Row="5" Text="M" FontWeight="Bold" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="Mute" />
+                            <TextBlock Grid.Row="6" Text="F, F11, Alt+Enter" FontWeight="Bold" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="Full screen" />
+                            <TextBlock Grid.Row="7" Text="T" FontWeight="Bold" />
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="Large / normal player" />
+                            <TextBlock Grid.Row="8" Text="Esc" FontWeight="Bold" />
+                            <TextBlock Grid.Row="8" Grid.Column="1" Text="Exit full screen" />
+                            <TextBlock Grid.Row="9" Text="F1" FontWeight="Bold" />
+                            <TextBlock Grid.Row="9" Grid.Column="1" Text="Show / hide this help" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Player controls; moved into an overlay over the video in the large layout and full screen -->
+            <Border x:Name="ControlsSlot" Grid.Row="1">
+                <Border x:Name="ControlsBar" Height="30" Style="{StaticResource PlayerControlsBar}">
+                    <DockPanel>
+                        <c:IconButton x:Name="PrevButton" DockPanel.Dock="Left" Style="{StaticResource PlayerButton}"
+                                      Icon="{t:Icon PlayerPrev}" ToolTip="Previous" Click="PrevButton_Click" />
+                        <c:IconButton x:Name="PlayButton" DockPanel.Dock="Left" Style="{StaticResource PlayerButton}" Width="50"
+                                      Icon="{t:Icon PlayerPlay}" ToolTip="Play" Click="PlayButton_Click" />
+                        <c:IconButton x:Name="NextButton" DockPanel.Dock="Left" Style="{StaticResource PlayerButton}"
+                                      Icon="{t:Icon PlayerNext}" ToolTip="Next" Click="NextButton_Click" />
+                        <c:IconButton x:Name="MuteButton" DockPanel.Dock="Left" Style="{StaticResource PlayerButton}"
+                                      Icon="{t:Icon PlayerVolumeMax}" ToolTip="Mute" Click="MuteButton_Click" />
+
+                        <c:IconButton x:Name="FullscreenButton" DockPanel.Dock="Right" Style="{StaticResource PlayerButtonRight}"
+                                      Icon="{t:Icon PlayerFullscreen}" ToolTip="Full Screen" Click="FullscreenButton_Click" />
+                        <c:IconButton x:Name="SizeButton" DockPanel.Dock="Right" Style="{StaticResource PlayerButtonRight}"
+                                      Icon="{t:Icon PlayerLarge}" ToolTip="Large Player" Click="SizeButton_Click" />
+                        <TextBlock x:Name="TimeText" DockPanel.Dock="Right" Foreground="{StaticResource PlayerTimeBrush}"
+                                   VerticalAlignment="Center" Margin="8,0" Text="0:00 / 0:00" />
+
+                        <c:SeekBar x:Name="SeekBar" Margin="10,0,4,0" VerticalAlignment="Center" IsEnabled="False"
+                                   SeekFinished="SeekBar_SeekFinished" />
+                    </DockPanel>
+                </Border>
+            </Border>
+
+            <!-- Details / Comments -->
+            <TabControl x:Name="DetailsTabs" Grid.Row="2" Style="{StaticResource DarkTabControl}"
+                        Background="{StaticResource DetailsBackgroundBrush}" SelectionChanged="DetailsTabs_SelectionChanged">
+                <TabItem Header="Details">
+                    <ScrollViewer Style="{StaticResource ContentScrollViewer}" Background="{StaticResource DetailsBackgroundBrush}">
+                        <StackPanel x:Name="DetailsPanel" Visibility="Hidden" Margin="8" TextElement.Foreground="{StaticResource TextBrush}">
+                            <DockPanel Margin="0,0,0,10">
+                                <!-- channel and stats, right of the title behind the vertical rule -->
+                                <Grid DockPanel.Dock="Right" Margin="12,0,0,0">
+                                    <Image Source="{t:Icon DescriptionSeparator}" Style="{StaticResource IconImage}"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top" />
+                                    <StackPanel Width="160" Margin="12,4,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontSize="16" Text="{Binding ViewCountText}" />
+                                            <TextBlock Text=" views" VerticalAlignment="Bottom" Margin="0,0,0,1" />
+                                        </StackPanel>
+                                        <Grid Height="4" Margin="0,8,0,3" SnapsToDevicePixels="True">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding LikesWeight, Converter={StaticResource StarLength}}" />
+                                                <ColumnDefinition Width="{Binding DislikesWeight, Converter={StaticResource StarLength}}" />
+                                                <ColumnDefinition Width="{Binding EmptyWeight, Converter={StaticResource StarLength}}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Fill="{StaticResource RatingPositiveBrush}" />
+                                            <Rectangle Grid.Column="1" Fill="{StaticResource RatingNegativeBrush}" />
+                                            <Rectangle Grid.Column="2" Fill="{StaticResource RatingEmptyBrush}" />
+                                        </Grid>
+                                        <DockPanel TextElement.Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DislikesText, StringFormat={}{0} dislikes}" />
+                                            <TextBlock Text="{Binding LikesText, StringFormat={}{0} likes}" />
+                                        </DockPanel>
+                                        <Button Style="{StaticResource LinkButton}" Content="{Binding Author}" FontSize="12"
+                                                HorizontalAlignment="Left" Margin="0,0,0,6"
+                                                ToolTip="View more from this channel" Click="AuthorLink_Click" />
+                                        <c:ActionButton x:Name="SubscribeButton" HorizontalAlignment="Left"
+                                                        Text="Subscribe" CheckedText="Subscribed"
+                                                        ToolTip="Add or remove this channel from your subscriptions"
+                                                        Icon="{t:Icon ButtonSubscribe}" HoverIcon="{t:Icon ButtonSubscribe_Hover}"
+                                                        CheckedIcon="{t:Icon ButtonSubscribe_Selected}"
+                                                        IsChecked="{Binding IsSubscribed, Mode=OneWay}" Click="SubscribeButton_Click" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="{Binding PublishedText, StringFormat=Published on {0}}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                                    <WrapPanel>
+                                        <c:ActionButton x:Name="FavoriteButton" Margin="0,0,6,4" Text="Favorite" CheckedText="Favorited"
+                                                        ToolTip="Add to or remove from Favorites"
+                                                        Icon="{t:Icon ButtonFavorite}" HoverIcon="{t:Icon ButtonFavorite_Hover}"
+                                                        CheckedIcon="{t:Icon ButtonFavorite_Selected}"
+                                                        IsChecked="{Binding IsFavorite, Mode=OneWay}" Click="FavoriteButton_Click" />
+                                        <c:ActionButton x:Name="DownloadButton" Margin="0,0,6,4"
+                                                        Text="{Binding DownloadText}" CheckedText="{Binding DownloadText}"
+                                                        ToolTip="{Binding DownloadToolTip}"
+                                                        Icon="{t:Icon ButtonDownload}" HoverIcon="{t:Icon ButtonDownload_Hover}"
+                                                        CheckedIcon="{t:Icon ButtonDownload_Selected}"
+                                                        IsChecked="{Binding IsDownloaded, Mode=OneWay}" Click="DownloadButton_Click" />
+                                    </WrapPanel>
+                                    <!-- under the buttons, as wide as the title -->
+                                    <TextBox Text="{Binding Description, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                             BorderThickness="0" Background="Transparent" Padding="0" Margin="-2,4,0,0"
+                                             FontSize="12" IsTabStop="False" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Comments">
+                    <Grid Background="{StaticResource DetailsBackgroundBrush}" TextElement.Foreground="{StaticResource TextBrush}">
+                        <ListBox x:Name="CommentsList" Style="{StaticResource PlainListBox}" Padding="7,4,10,4"
+                                 ItemTemplate="{StaticResource CommentTemplate}" />
+                        <Control x:Name="CommentsLoading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
+                                 Visibility="Collapsed" />
+                        <TextBlock x:Name="CommentsMessage" Style="{StaticResource MessageText}" Visibility="Collapsed" />
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- Related / Queue -->
+        <TabControl x:Name="SidebarTabs" Grid.Column="1" Style="{StaticResource DarkTabControl}"
+                    Background="{StaticResource SidebarBackgroundBrush}">
+            <TabControl.Resources>
+                <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}" />
+            </TabControl.Resources>
+            <TabItem Header="Related">
+                <Grid Background="{StaticResource SidebarBackgroundBrush}">
+                    <ListBox x:Name="RelatedList" Style="{StaticResource PlainListBox}" Padding="6,6,6,0"
+                             ItemTemplate="{StaticResource RelatedVideoTemplate}" />
+                    <Control x:Name="RelatedLoading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
+                             Foreground="#CCCCCC" Visibility="Collapsed" />
+                    <StackPanel x:Name="RelatedError" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="RelatedErrorText" Style="{StaticResource MessageText}"
+                                   Foreground="{StaticResource TextOnDarkBrush}" />
+                        <Button Style="{StaticResource LinkButtonDark}" Content="Retry" HorizontalAlignment="Center"
+                                Click="RelatedRetry_Click" />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem x:Name="QueueTab" Header="Queue">
+                <DockPanel Background="{StaticResource SidebarBackgroundBrush}">
+                    <Grid DockPanel.Dock="Bottom" Height="30">
+                        <Button x:Name="QueueLoadMore" Style="{StaticResource LinkButtonDark}" Content="Load more videos"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Click="QueueLoadMore_Click" />
+                        <Control x:Name="QueueLoading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
+                                 Foreground="#CCCCCC" Visibility="Collapsed" />
+                        <Button x:Name="QueueClear" Style="{StaticResource LinkButtonDark}" Content="Clear"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Click="QueueClear_Click" />
+                    </Grid>
+                    <Grid>
+                        <ListBox x:Name="QueueList" Style="{StaticResource PlainListBox}" Padding="6,6,6,0"
+                                 ItemTemplate="{StaticResource QueueItemTemplate}" />
+                        <TextBlock x:Name="QueueEmpty" Style="{StaticResource MessageText}" Foreground="{StaticResource TextOnDarkBrush}"
+                                   Text="The queue is empty. Add videos with the + button on their thumbnails." TextWrapping="Wrap"
+                                   Margin="16,0" />
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>
