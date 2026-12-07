@@ -55,6 +55,9 @@
             </Border>
         </Border>
 
+        <!-- Browse: the video that keeps playing there; drawn over the view (the seek bar's thumb reaches above it) -->
+        <v:PlayerBar x:Name="PlayerBar" DockPanel.Dock="Bottom" Panel.ZIndex="1" Visibility="Collapsed" />
+
         <Grid>
             <v:BrowseView x:Name="Browse" />
             <v:WatchView x:Name="Watch" Visibility="Collapsed" />

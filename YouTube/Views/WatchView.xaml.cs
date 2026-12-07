@@ -166,8 +166,47 @@ namespace YouTube.Views
                 Child = new Control { Style = (Style)FindResource("LoadingSpinner"), Foreground = Brushes.White },
             };
 
+            InitializePlayerBar();
             UpdatePlayerButtons();
         }
+
+        #region Browse playback bar
+
+        private PlayerBar playerBar;
+
+        private void InitializePlayerBar()
+        {
+            playerBar = MainWindow.Instance.BrowsePlayerBar;
+
+            playerBar.Prev.Click += delegate { PlayPreviousInQueue(); };
+            playerBar.Play.Click += delegate { TogglePlay(); };
+            playerBar.Next.Click += delegate { PlayNextInQueue(); };
+            playerBar.Mute.Click += delegate { player.Mute = !player.Mute; };
+            playerBar.Repeat.Click += delegate { SetQueueRepeat(playerBar.Repeat.IsChecked == true); };
+            playerBar.Shuffle.Click += delegate { SetQueueShuffle(playerBar.Shuffle.IsChecked == true); };
+            playerBar.Seek.SeekFinished += SeekBar_SeekFinished;
+            playerBar.VideoClicked += delegate { MainWindow.Instance.ShowWatch(); };
+
+            UpdateQueueModeButtons();
+            UpdatePlayerBar();
+        }
+
+        /// <summary>
+        /// Shows the Browse playback bar while the video keeps playing in Browse, with the current video
+        /// </summary>
+        public void UpdatePlayerBar()
+        {
+            if (playerBar == null) return;
+
+            var show = IsPlayingInBrowse;
+            playerBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return;
+
+            // (its seek bar is kept up to date with the player's, shown or not)
+            playerBar.SetVideo(video.VideoId, video.Title, video.Author);
+        }
+
+        #endregion
 
         public void Shutdown()
         {
@@ -263,7 +302,7 @@ namespace YouTube.Views
 
             if (mode == QueueMode.Keep)
             {
-                if (!ShowIfLoaded(entry)) ShowVideo(entry, false, true);
+                if (!ShowIfLoaded(entry, false)) ShowVideo(entry, false, true, false);
                 return;
             }
 
@@ -271,7 +310,7 @@ namespace YouTube.Views
             {
                 if (list == null)
                 {
-                    if (ShowIfLoaded(entry)) return;
+                    if (ShowIfLoaded(entry, false)) return;
 
                     loadingQueueMore = false;
                     PlaybackQueue.Clear();
@@ -286,27 +325,34 @@ namespace YouTube.Views
             var index = PlaybackQueue.IndexOf(entry.VideoId);
             if (index < 0) index = PlaybackQueue.Add(entry);
 
-            if (ShowIfLoaded(entry))
+            if (ShowIfLoaded(entry, false))
                 PlaybackQueue.SetCurrent(entry.VideoId);
             else
-                PlayQueueItem(index);
+                PlayQueueItem(index, false);
         }
 
-        // The video is already loaded: switch to it instead of reloading it
-        private bool ShowIfLoaded(Entry entry)
+        // The video is already loaded: switch to it instead of reloading it.
+        // keepView: stay in Browse, if the video plays there (queue navigation from its playback bar, the next video).
+        private bool ShowIfLoaded(Entry entry, bool keepView)
         {
             if (video == null || video.VideoId != entry.VideoId) return false;
 
-            MainWindow.Instance.ShowWatch();
+            if (!keepView || !IsPlayingInBrowse) MainWindow.Instance.ShowWatch();
             return true;
         }
 
+        // The previous, next or ended video's next one: the view stays (Browse, if it plays there)
         private void PlayQueueItem(int index)
+        {
+            PlayQueueItem(index, true);
+        }
+
+        private void PlayQueueItem(int index, bool keepView)
         {
             if (index < 0 || index >= PlaybackQueue.Items.Count) return;
 
             var entry = PlaybackQueue.Items[index];
-            if (ShowIfLoaded(entry))
+            if (ShowIfLoaded(entry, keepView))
             {
                 // replay from the queue
                 if (!player.IsPlaying) player.Play();
@@ -314,7 +360,13 @@ namespace YouTube.Views
             }
 
             // queue playback starts regardless of the auto play setting
-            ShowVideo(entry, false, true);
+            ShowVideo(entry, false, true, keepView);
+        }
+
+        // the video keeps playing in Browse, with the playback bar
+        private bool IsPlayingInBrowse
+        {
+            get { return !MainWindow.Instance.IsWatchVisible && Settings.Default.PlayInBrowse && video != null; }
         }
 
         // Loads the next page of the queue's feed; done(true) when new items were appended
@@ -426,7 +478,14 @@ namespace YouTube.Views
         /// </summary>
         private void ShowVideo(Entry entry, bool complete, bool play)
         {
+            ShowVideo(entry, complete, play, false);
+        }
+
+        // keepView: stay in Browse, if the video plays there
+        private void ShowVideo(Entry entry, bool complete, bool play, bool keepView)
+        {
             var hadVideo = HasVideo;
+            var showWatch = !keepView || !IsPlayingInBrowse;
 
             pendingVideo = null;
             video = new VideoDetails(entry, complete);
@@ -444,18 +503,22 @@ namespace YouTube.Views
 
             PlaybackQueue.SetCurrent(entry.VideoId);
 
-            MainWindow.Instance.ShowWatch();
+            if (showWatch) MainWindow.Instance.ShowWatch();
             MainWindow.Instance.UpdateTitle();
             if (!hadVideo) OnHasVideoChanged();
 
             // player
             player.Clear();
             CoverThumbnail.VideoId = entry.VideoId;
-            SeekBar.IsEnabled = false;
-            SeekBar.Maximum = Math.Max(1, entry.Media != null && entry.Media.Duration != null ? entry.Media.Duration.Seconds : 1);
-            SeekBar.SetPosition(0);
-            SeekBar.BufferRanges = null;
+            foreach (var seekBar in SeekBars)
+            {
+                seekBar.IsEnabled = false;
+                seekBar.Maximum = Math.Max(1, entry.Media != null && entry.Media.Duration != null ? entry.Media.Duration.Seconds : 1);
+                seekBar.SetPosition(0);
+                seekBar.BufferRanges = null;
+            }
             UpdateTime();
+            UpdatePlayerBar();
 
             ShowCover(play ? Cover.Loading : Cover.Start);
             StartPlayback(entry);
@@ -519,6 +582,7 @@ namespace YouTube.Views
                     video = new VideoDetails(full, true);
                     DetailsPanel.DataContext = video;
                     MainWindow.Instance.UpdateTitle();
+                    UpdatePlayerBar();
 
                     // replace the partial history entry with the full metadata
                     if (LocalFeed.History.Contains(videoId))
@@ -609,6 +673,7 @@ namespace YouTube.Views
         public void OnSettingsChanged()
         {
             ApplyLayout();
+            UpdatePlayerBar();
         }
 
         #endregion
@@ -752,20 +817,35 @@ namespace YouTube.Views
             if (surface != null) surface.AutoHide = player.IsPlaying;
         }
 
+        // the player's seek bar and the Browse playback bar's
+        private IEnumerable<Controls.SeekBar> SeekBars
+        {
+            get
+            {
+                yield return SeekBar;
+                if (playerBar != null) yield return playerBar.Seek;
+            }
+        }
+
         private void EnableSeekBar()
         {
-            if (SeekBar.IsEnabled) return;
+            foreach (var seekBar in SeekBars)
+            {
+                if (seekBar.IsEnabled) continue;
 
-            SeekBar.IsEnabled = true;
-            if (player.Duration > 0) SeekBar.Maximum = player.Duration;
+                seekBar.IsEnabled = true;
+                if (player.Duration > 0) seekBar.Maximum = player.Duration;
+            }
         }
 
         private void Player_Tick(object sender, EventArgs e)
         {
-            if (!SeekBar.IsSeeking)
-                SeekBar.SetPosition(player.Position);
+            foreach (var seekBar in SeekBars)
+            {
+                if (!seekBar.IsSeeking) seekBar.SetPosition(player.Position);
+                seekBar.BufferRanges = player.BufferedRanges;
+            }
 
-            SeekBar.BufferRanges = player.BufferedRanges;
             UpdateTime();
         }
 
@@ -810,6 +890,14 @@ namespace YouTube.Views
 
             MuteButton.Icon = Icons.Get(volumeIcon);
             MuteButton.ToolTip = (player.Mute ? "Unmute" : "Mute") + " (volume " + player.Volume + "%)";
+
+            if (playerBar != null)
+            {
+                playerBar.Play.Icon = PlayButton.Icon;
+                playerBar.Play.ToolTip = PlayButton.ToolTip;
+                playerBar.Mute.Icon = MuteButton.Icon;
+                playerBar.Mute.ToolTip = MuteButton.ToolTip;
+            }
 
             var fullscreen = IsFullscreen;
             FullscreenButton.Icon = Icons.Get(fullscreen ? "PlayerExitFullscreen" : "PlayerFullscreen");
@@ -1369,16 +1457,41 @@ namespace YouTube.Views
 
         private void QueueRepeat_Click(object sender, RoutedEventArgs e)
         {
-            PlaybackQueue.Repeat = QueueRepeatButton.IsChecked == true;
-            Settings.Default.QueueRepeat = PlaybackQueue.Repeat;
-            Settings.Default.Save();
+            SetQueueRepeat(QueueRepeatButton.IsChecked == true);
         }
 
         private void QueueShuffle_Click(object sender, RoutedEventArgs e)
         {
-            PlaybackQueue.Shuffle = QueueShuffleButton.IsChecked == true;
-            Settings.Default.QueueShuffle = PlaybackQueue.Shuffle;
+            SetQueueShuffle(QueueShuffleButton.IsChecked == true);
+        }
+
+        // from the Queue tab or the Browse playback bar: both show it
+        private void SetQueueRepeat(bool on)
+        {
+            PlaybackQueue.Repeat = on;
+            Settings.Default.QueueRepeat = on;
             Settings.Default.Save();
+            UpdateQueueModeButtons();
+        }
+
+        private void SetQueueShuffle(bool on)
+        {
+            PlaybackQueue.Shuffle = on;
+            Settings.Default.QueueShuffle = on;
+            Settings.Default.Save();
+            UpdateQueueModeButtons();
+        }
+
+        private void UpdateQueueModeButtons()
+        {
+            QueueRepeatButton.IsChecked = PlaybackQueue.Repeat;
+            QueueShuffleButton.IsChecked = PlaybackQueue.Shuffle;
+
+            if (playerBar != null)
+            {
+                playerBar.Repeat.IsChecked = PlaybackQueue.Repeat;
+                playerBar.Shuffle.IsChecked = PlaybackQueue.Shuffle;
+            }
         }
 
         #endregion

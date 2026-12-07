@@ -46,6 +46,14 @@ namespace YouTube
             get { return HeaderSlot; }
         }
 
+        /// <summary>
+        /// Playback bar of the Browse view
+        /// </summary>
+        public Views.PlayerBar BrowsePlayerBar
+        {
+            get { return PlayerBar; }
+        }
+
         #region Views
 
         public void ShowWatch()
@@ -59,6 +67,7 @@ namespace YouTube
             UpdateTitle();
 
             Watch.OnShown();
+            Watch.UpdatePlayerBar();
         }
 
         public void ShowBrowse()
@@ -72,6 +81,8 @@ namespace YouTube
             SetHeaderTheme(false);
             UpdateBackButton();
             UpdateTitle();
+
+            Watch.UpdatePlayerBar();
         }
 
         public void SwitchView()

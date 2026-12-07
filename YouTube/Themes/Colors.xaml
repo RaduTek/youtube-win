@@ -18,16 +18,16 @@
     <!-- Header: light (Browse) and dark (Watch) -->
     <LinearGradientBrush x:Key="HeaderLightBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FFFFFF" Offset="0" />
-        <GradientStop Color="#F1F1F1" Offset="0.479" />
-        <GradientStop Color="#E2E2E2" Offset="0.48" />
+        <GradientStop Color="#F1F1F1" Offset="0.5" />
+        <GradientStop Color="#E2E2E2" Offset="0.5" />
         <GradientStop Color="#F1F1F1" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="HeaderLightBorderBrush" Color="#D0D0D0" />
 
     <LinearGradientBrush x:Key="HeaderDarkBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#6C6C6C" Offset="0" />
-        <GradientStop Color="#393939" Offset="0.479" />
-        <GradientStop Color="#0E0D0D" Offset="0.48" />
+        <GradientStop Color="#393939" Offset="0.5" />
+        <GradientStop Color="#0E0D0D" Offset="0.5" />
         <GradientStop Color="#0D0D0D" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="HeaderDarkBorderBrush" Color="#3F3F3F" />
@@ -134,8 +134,8 @@
     <!-- Dark tab strips (video details and sidebar) -->
     <LinearGradientBrush x:Key="TabStripBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#4C4C4C" Offset="0" />
-        <GradientStop Color="#464646" Offset="0.469" />
-        <GradientStop Color="#3F3F3F" Offset="0.47" />
+        <GradientStop Color="#464646" Offset="0.5" />
+        <GradientStop Color="#3F3F3F" Offset="0.5" />
         <GradientStop Color="#454545" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="TabStripHighlightBrush" Color="#717171" />
@@ -252,6 +252,21 @@
         <GradientStop Color="#747474" Offset="0" />
         <GradientStop Color="#626262" Offset="1" />
     </LinearGradientBrush>
+
+    <!-- Browse player bar -->
+    <LinearGradientBrush x:Key="PlayerBarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#404040" Offset="0" />
+        <GradientStop Color="#2A2A2A" Offset="0.5" />
+        <GradientStop Color="#202020" Offset="0.5" />
+        <GradientStop Color="#2C2C2C" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Slim seek bar (Browse playback bar) -->
+    <SolidColorBrush x:Key="SlimSeekBorderBrush" Color="#585858" />
+    <SolidColorBrush x:Key="SlimSeekTrackBrush" Color="#3A3A3A" />
+    <SolidColorBrush x:Key="SlimSeekBufferBrush" Color="#6A6A6A" />
+    <SolidColorBrush x:Key="PlayerBarTitleBrush" Color="#EEEEEE" />
+    <SolidColorBrush x:Key="PlayerBarChannelBrush" Color="#999999" />
 
     <!-- Video cover overlays -->
     <SolidColorBrush x:Key="CoverBoxBrush" Color="#000000" />

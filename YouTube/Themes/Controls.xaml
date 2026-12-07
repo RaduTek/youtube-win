@@ -325,6 +325,130 @@
         </Setter>
     </Style>
 
+    <!--
+        Slim seek bar (the Browse playback bar): a 4 px track along the top edge of the bar, the thumb only shown
+        while the mouse is over it (the player seek bar's thumb image, larger than the track). The template reaches
+        7 px past the control above and below (negative margin): the thumb is drawn there, and the mouse finds the
+        thin track more easily.
+    -->
+    <Style x:Key="SlimSeekBarFill" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Grid Background="Transparent">
+                        <Border Height="4" VerticalAlignment="Center" Margin="0,0,-6,0"
+                                Background="{StaticResource SeekFillBrush}" SnapsToDevicePixels="True" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SlimSeekBarThumb" TargetType="Thumb">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <!-- 1 px lower, as in the player's seek bar: the image has a shadow at the bottom -->
+                    <Image x:Name="Img" Source="{t:Icon SeekBarThumb_Normal}" Style="{StaticResource IconImage}"
+                           Opacity="0" VerticalAlignment="Center">
+                        <Image.RenderTransform>
+                            <TranslateTransform Y="1" />
+                        </Image.RenderTransform>
+                    </Image>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=c:SeekBar}}" Value="True">
+                            <Setter TargetName="Img" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Img" Property="Source" Value="{t:Icon SeekBarThumb_Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Img" Property="Opacity" Value="1" />
+                            <Setter TargetName="Img" Property="Source" Value="{t:Icon SeekBarThumb_Pressed}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SlimSeekBar" TargetType="c:SeekBar">
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:SeekBar">
+                    <Grid Background="Transparent" Margin="0,-7" SnapsToDevicePixels="True">
+                        <Border Height="4" VerticalAlignment="Center" Background="{StaticResource SlimSeekTrackBrush}"
+                                BorderThickness="0,0,0,1" BorderBrush="{StaticResource SlimSeekBorderBrush}" />
+                        <c:SeekBufferBar Height="4" VerticalAlignment="Center" Fill="{StaticResource SlimSeekBufferBrush}"
+                                         Ranges="{TemplateBinding BufferRanges}"
+                                         Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" />
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource SlimSeekBarFill}" Command="Slider.DecreaseLarge" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource SeekBarRest}" Command="Slider.IncreaseLarge" />
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Style="{StaticResource SlimSeekBarThumb}" />
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Track" Property="Visibility" Value="Hidden" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Browse playback bar: on/off buttons (queue repeat, shuffle) with the dark header buttons' hover and
+         pressed looks; on is shown like pressed, with a white icon. Content is the icon geometry. -->
+    <Style x:Key="PlayerBarToggle" TargetType="c:SegmentToggleButton">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="#999999" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:SegmentToggleButton">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                            CornerRadius="3" SnapsToDevicePixels="True">
+                        <Border x:Name="Highlight" BorderBrush="Transparent" BorderThickness="0,1,0,0" CornerRadius="2">
+                            <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                  Fill="{TemplateBinding Foreground}" Width="14" Height="14"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" />
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonDarkHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource HeaderButtonDarkBorderBrush}" />
+                            <Setter TargetName="Highlight" Property="BorderBrush" Value="{StaticResource HeaderButtonDarkHighlightBrush}" />
+                            <Setter Property="Foreground" Value="#DDDDDD" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonDarkPressedBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource HeaderButtonDarkBorderBrush}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonDarkPressedBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Light action buttons: Favorite, Subscribe, Download -->
     <Style TargetType="c:ActionButton">
         <Setter Property="Height" Value="29" />
