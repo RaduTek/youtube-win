@@ -8,17 +8,20 @@
     <Setting Name="DownloadFolder" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-    <Setting Name="InstanceType" Type="System.String" Scope="User">
-      <Value Profile="(Default)">Unknown</Value>
-    </Setting>
     <Setting Name="VideoQuality" Type="System.String" Scope="User">
       <Value Profile="(Default)">360p</Value>
+    </Setting>
+    <Setting Name="SupportedFormats" Type="System.String" Scope="User">
+      <Value Profile="(Default)">18,22,37,17</Value>
     </Setting>
     <Setting Name="AutoPlayVideo" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="LargePlayerControls" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="ClickToPlayPause" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="WindowBounds" Type="System.Drawing.Rectangle" Scope="User">
       <Value Profile="(Default)">0, 0, 0, 0</Value>
@@ -27,12 +30,27 @@
       <Value Profile="(Default)">Normal</Value>
     </Setting>
     <Setting Name="PlayInBrowse" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">False</Value>
+      <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="UpgradeRequired" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
-    <Setting Name="DownloadBeforePlay" Type="System.Boolean" Scope="User">
+    <Setting Name="SaveWhilePlaying" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="BrowseLayout" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Grid</Value>
+    </Setting>
+    <Setting Name="QueueMode" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Replace</Value>
+    </Setting>
+    <Setting Name="QueueAutoPlay" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="QueueRepeat" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="QueueShuffle" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
   </Settings>

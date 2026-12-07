@@ -18,6 +18,17 @@ namespace YouTube.Data
         [XmlElement("link")]
         public List<Link> Links { get; set; }
 
+        // Owner, on playlist feeds
+        [XmlElement("author")]
+        public Author Author { get; set; }
+
+        // Number of videos, on playlist feeds
+        [XmlElement("countHint", Namespace = "http://gdata.youtube.com/schemas/2007")]
+        public int CountHint { get; set; }
+
+        [XmlIgnore]
+        public bool CountHintSpecified { get; set; }
+
         public string GetNextUrl()
         {
             if (Links == null) return null;

@@ -1,0 +1,237 @@
+<UserControl x:Class="YouTube.Views.BrowseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:YouTube.Controls"
+             xmlns:t="clr-namespace:YouTube.Themes"
+             xmlns:v="clr-namespace:YouTube.Views">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="150" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Guide -->
+        <Border Background="{StaticResource GuideBackgroundBrush}">
+            <ScrollViewer Style="{StaticResource ContentScrollViewer}">
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Explore" Style="{StaticResource GuideHeader}" />
+                    <c:GuideButton FeedName="most_popular" Content="Most Popular" Click="Guide_Click"
+                                   Icon="{t:Icon FeedFavorites}" CheckedIcon="{t:Icon FeedFavorites_Selected}" />
+                    <c:GuideButton FeedName="recently_featured" Content="Recently Featured" Click="Guide_Click"
+                                   Icon="{t:Icon FeedTrending}" CheckedIcon="{t:Icon FeedTrending_Selected}" />
+
+                    <TextBlock Text="Categories" Style="{StaticResource GuideHeader}" />
+                    <c:GuideButton FeedName="most_popular_Music" Content="Music" Click="Guide_Click"
+                                   Icon="{t:Icon FeedMusic}" CheckedIcon="{t:Icon FeedMusic_Selected}" />
+                    <c:GuideButton FeedName="most_popular_Film" Content="Films and Animation" Click="Guide_Click"
+                                   Icon="{t:Icon FeedFilm}" CheckedIcon="{t:Icon FeedFilm_Selected}" />
+                    <c:GuideButton FeedName="most_popular_Games" Content="Gaming" Click="Guide_Click"
+                                   Icon="{t:Icon FeedGadgets}" CheckedIcon="{t:Icon FeedGadgets_Selected}" />
+                    <c:GuideButton FeedName="most_popular_Animals" Content="Pets &amp; Animals" Click="Guide_Click"
+                                   Icon="{t:Icon FeedPets}" CheckedIcon="{t:Icon FeedPets_Selected}" />
+
+                    <TextBlock Text="My YouTube" Style="{StaticResource GuideHeader}" />
+                    <c:GuideButton FeedName="internal_history" Content="History" Click="Guide_Click"
+                                   Icon="{t:Icon FeedHistory}" CheckedIcon="{t:Icon FeedHistory_Selected}" />
+                    <c:GuideButton FeedName="internal_favorites" Content="Favorites" Click="Guide_Click"
+                                   Icon="{t:Icon FeedFavorites}" CheckedIcon="{t:Icon FeedFavorites_Selected}" />
+                    <c:GuideButton FeedName="internal_downloads" Content="Downloads" Click="Guide_Click"
+                                   Icon="{t:Icon FeedDownloads}" CheckedIcon="{t:Icon FeedDownloads_Selected}" />
+
+                    <StackPanel x:Name="PlaylistsSection" Visibility="Collapsed">
+                        <TextBlock Text="Playlists" Style="{StaticResource GuideHeader}" />
+                        <StackPanel x:Name="PlaylistsList" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="SubscriptionsSection" Visibility="Collapsed">
+                        <TextBlock Text="Subscriptions" Style="{StaticResource GuideHeader}" />
+                        <StackPanel x:Name="SubscriptionsList" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Results -->
+        <DockPanel Grid.Column="1" Background="{StaticResource BrowseBackgroundBrush}">
+            <!-- Channel pages: name, avatar, subscribers, Subscribe, tabs; stays above the scrolled results -->
+            <Border x:Name="ChannelHeader" DockPanel.Dock="Top" Visibility="Collapsed" BorderThickness="0,0,0,1"
+                    BorderBrush="{StaticResource SectionBorderBrush}" Background="{StaticResource ChannelHeaderBrush}"
+                    SnapsToDevicePixels="True">
+                <!-- one row: avatar, name and subscribers, Subscribe right after them; the tabs on the right -->
+                <DockPanel Margin="12,8">
+                    <Border DockPanel.Dock="Left" Width="44" Height="44" BorderThickness="1" Padding="1"
+                            BorderBrush="{StaticResource SectionBorderBrush}" Background="White">
+                        <Grid Background="#DDDDDD" ClipToBounds="True">
+                            <c:Thumbnail x:Name="ChannelAvatar" DecodeWidth="96" />
+                        </Grid>
+                    </Border>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <c:SegmentButton x:Name="FeaturedTabButton" Style="{StaticResource TextSegmentButton}" Content="Featured"
+                                         Tag="Featured" CornerRadius="3,0,0,3" GroupName="ChannelTab" Checked="ChannelTab_Checked" />
+                        <c:SegmentButton x:Name="VideosTabButton" Style="{StaticResource TextSegmentButton}" Content="Videos"
+                                         Tag="Videos" Margin="-1,0,0,0" GroupName="ChannelTab" Checked="ChannelTab_Checked" />
+                        <c:SegmentButton x:Name="PlaylistsTabButton" Style="{StaticResource TextSegmentButton}" Content="Playlists"
+                                         Tag="Playlists" CornerRadius="0,3,3,0" Margin="-1,0,0,0" GroupName="ChannelTab"
+                                         Checked="ChannelTab_Checked" />
+                    </StackPanel>
+                    <!--
+                        Left aligned, so it's only as wide as the name and the button: the button follows the name,
+                        and when space runs out the name is trimmed instead
+                    -->
+                    <DockPanel HorizontalAlignment="Left" Margin="10,0,0,0">
+                        <c:ActionButton x:Name="ChannelSubscribeButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                        Text="Subscribe" CheckedText="Subscribed" Margin="12,0,0,0"
+                                        Icon="{t:Icon ButtonSubscribe}" HoverIcon="{t:Icon ButtonSubscribe_Hover}"
+                                        CheckedIcon="{t:Icon ButtonSubscribe_Selected}" Click="ChannelSubscribe_Click" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="ChannelName" FontSize="18" FontWeight="Bold" Foreground="#222222"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="ChannelSubscribers" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,1,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Search results: kind of result, and the filters (shown with the Filters link) -->
+            <Border x:Name="SearchBar" DockPanel.Dock="Top" Visibility="Collapsed" BorderThickness="0,0,0,1"
+                    BorderBrush="{StaticResource SectionBorderBrush}" Background="{StaticResource ChannelHeaderBrush}"
+                    SnapsToDevicePixels="True">
+                <StackPanel>
+                    <DockPanel Margin="12,6">
+                        <Button x:Name="FiltersToggle" DockPanel.Dock="Right" Style="{StaticResource LinkButton}"
+                                Content="Show filters" VerticalAlignment="Center" Click="FiltersToggle_Click" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <c:SegmentButton x:Name="VideosSearchButton" Style="{StaticResource TextSegmentButton}" Content="Videos"
+                                             Tag="Videos" CornerRadius="3,0,0,3" GroupName="SearchType" Checked="SearchType_Checked" />
+                            <c:SegmentButton x:Name="ChannelsSearchButton" Style="{StaticResource TextSegmentButton}" Content="Channels"
+                                             Tag="Channels" Margin="-1,0,0,0" GroupName="SearchType" Checked="SearchType_Checked" />
+                            <c:SegmentButton x:Name="PlaylistsSearchButton" Style="{StaticResource TextSegmentButton}" Content="Playlists"
+                                             Tag="Playlists" CornerRadius="0,3,3,0" Margin="-1,0,0,0" GroupName="SearchType"
+                                             Checked="SearchType_Checked" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <WrapPanel x:Name="FiltersPanel" Margin="12,0,12,8" Visibility="Collapsed">
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Text="Sort by" Margin="0,0,0,2" />
+                            <ComboBox x:Name="OrderByBox" Width="130" SelectionChanged="Filter_Changed">
+                                <ComboBoxItem Tag="" Content="Relevance" IsSelected="True" />
+                                <ComboBoxItem Tag="published" Content="Upload date" />
+                                <ComboBoxItem Tag="viewCount" Content="View count" />
+                                <ComboBoxItem Tag="rating" Content="Rating" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Text="Upload date" Margin="0,0,0,2" />
+                            <ComboBox x:Name="TimeBox" Width="130" SelectionChanged="Filter_Changed">
+                                <ComboBoxItem Tag="" Content="Any time" IsSelected="True" />
+                                <ComboBoxItem Tag="this_hour" Content="Last hour" />
+                                <ComboBoxItem Tag="today" Content="Today" />
+                                <ComboBoxItem Tag="this_week" Content="This week" />
+                                <ComboBoxItem Tag="this_month" Content="This month" />
+                                <ComboBoxItem Tag="this_year" Content="This year" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Text="Duration" Margin="0,0,0,2" />
+                            <ComboBox x:Name="DurationBox" Width="130" SelectionChanged="Filter_Changed">
+                                <ComboBoxItem Tag="" Content="Any" IsSelected="True" />
+                                <ComboBoxItem Tag="short" Content="Short (under 4 min)" />
+                                <ComboBoxItem Tag="medium" Content="Medium (4-20 min)" />
+                                <ComboBoxItem Tag="long" Content="Long (over 20 min)" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Text="Category" Margin="0,0,0,2" />
+                            <ComboBox x:Name="CategoryBox" Width="150" SelectionChanged="Filter_Changed">
+                                <ComboBoxItem Tag="" Content="Any" IsSelected="True" />
+                                <ComboBoxItem Tag="1" Content="Film &amp; Animation" />
+                                <ComboBoxItem Tag="2" Content="Autos &amp; Vehicles" />
+                                <ComboBoxItem Tag="10" Content="Music" />
+                                <ComboBoxItem Tag="15" Content="Pets &amp; Animals" />
+                                <ComboBoxItem Tag="17" Content="Sports" />
+                                <ComboBoxItem Tag="19" Content="Travel &amp; Events" />
+                                <ComboBoxItem Tag="20" Content="Gaming" />
+                                <ComboBoxItem Tag="22" Content="People &amp; Blogs" />
+                                <ComboBoxItem Tag="23" Content="Comedy" />
+                                <ComboBoxItem Tag="24" Content="Entertainment" />
+                                <ComboBoxItem Tag="25" Content="News &amp; Politics" />
+                                <ComboBoxItem Tag="26" Content="Howto &amp; Style" />
+                                <ComboBoxItem Tag="27" Content="Education" />
+                                <ComboBoxItem Tag="28" Content="Science &amp; Technology" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Text="Features" Margin="0,0,0,2" />
+                            <WrapPanel MaxWidth="360">
+                                <CheckBox x:Name="HDBox" Content="HD" Margin="0,0,10,2" Click="Filter_Changed" />
+                                <CheckBox x:Name="CaptionsBox" Content="Subtitles/CC" Margin="0,0,10,2" Click="Filter_Changed" />
+                                <CheckBox x:Name="CreativeCommonsBox" Content="Creative Commons" Margin="0,0,10,2" Click="Filter_Changed" />
+                                <CheckBox x:Name="ThreeDBox" Content="3D" Margin="0,0,10,2" Click="Filter_Changed" />
+                                <CheckBox x:Name="PaidBox" Content="Paid content" Margin="0,0,10,2" Click="Filter_Changed" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <Button Style="{StaticResource LinkButton}" Content="Reset" VerticalAlignment="Bottom"
+                                Margin="0,0,0,8" Click="FiltersReset_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Grid>
+                <!-- the header and the margins are in the scrolled content, so they scroll away with the results -->
+                <ScrollViewer x:Name="ResultsScroller" Style="{StaticResource ContentScrollViewer}"
+                              ScrollChanged="Results_ScrollChanged">
+                    <StackPanel Margin="8,0">
+                        <!-- what is shown ("Search results for ...") and the layout buttons -->
+                        <DockPanel Margin="0,6,0,2">
+                            <!-- playlist pages: Play all, Save (in place of the layout buttons: playlists are always a list) -->
+                            <StackPanel x:Name="PlaylistActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="8,0,0,0" Visibility="Collapsed">
+                                <c:ActionButton Text="Play all" Icon="{t:Icon ButtonPlay}" HoverIcon="{t:Icon ButtonPlay_Hover}"
+                                                Click="PlaylistPlayAll_Click" />
+                                <c:ActionButton x:Name="PlaylistSaveButton" Text="Save" CheckedText="Saved" Margin="6,0,0,0"
+                                                Icon="{t:Icon ButtonAdd}" HoverIcon="{t:Icon ButtonAdd_Hover}"
+                                                CheckedIcon="{t:Icon ButtonAdd_Selected}" ToolTip="Show this playlist in the guide"
+                                                Click="PlaylistSave_Click" />
+                            </StackPanel>
+                            <StackPanel x:Name="LayoutButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <c:SegmentButton x:Name="ListLayoutButton" Tag="{x:Static v:BrowseLayout.List}" ToolTip="List"
+                                                 Content="{StaticResource LayoutListIcon}" CornerRadius="3,0,0,3"
+                                                 GroupName="BrowseLayout" Checked="LayoutButton_Checked" />
+                                <c:SegmentButton x:Name="TilesLayoutButton" Tag="{x:Static v:BrowseLayout.Tiles}" ToolTip="Tiles"
+                                                 Content="{StaticResource LayoutTilesIcon}" Margin="-1,0,0,0"
+                                                 GroupName="BrowseLayout" Checked="LayoutButton_Checked" />
+                                <c:SegmentButton x:Name="GridLayoutButton" Tag="{x:Static v:BrowseLayout.Grid}" ToolTip="Grid"
+                                                 Content="{StaticResource LayoutGridIcon}" CornerRadius="0,3,3,0" Margin="-1,0,0,0"
+                                                 GroupName="BrowseLayout" Checked="LayoutButton_Checked" />
+                            </StackPanel>
+                            <DockPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="HeaderText" DockPanel.Dock="Left" />
+                                <TextBlock x:Name="HeaderInfoText" DockPanel.Dock="Right" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="HeaderBoldText" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </DockPanel>
+
+                        <!-- items handle their own clicks: no selection, no keyboard focus (it stays with the player) -->
+                        <ItemsControl x:Name="Results" Focusable="False" ItemTemplateSelector="{StaticResource BrowseItemSelector}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <v:BrowseItemsPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Control x:Name="Loading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
+                         Visibility="Collapsed" />
+
+                <StackPanel x:Name="ErrorPanel" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="ErrorText" Style="{StaticResource MessageText}" Foreground="#222222" />
+                    <Button x:Name="ErrorRetry" Style="{StaticResource LinkButton}" Content="Retry" HorizontalAlignment="Center"
+                            Click="ErrorRetry_Click" />
+                </StackPanel>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

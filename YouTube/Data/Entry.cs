@@ -26,11 +26,31 @@ namespace YouTube.Data
         [XmlElement("group", Namespace = Xmlns.Media)]
         public MediaGroup Media { get; set; }
 
+        // Id field of local feed entries saved before the media group's yt:videoid was used
+        // (subscriptions from older versions); moved into Media when a local feed is loaded
+        [XmlElement("youTubeId", Namespace = Xmlns.Atom)]
+        public YouTubeVideoId LegacyId { get; set; }
+
         [XmlElement("rating", Namespace = Xmlns.YouTube)]
         public YtRating Rating { get; set; }
 
         [XmlElement("statistics", Namespace = Xmlns.YouTube)]
         public YtStatistics Statistics { get; set; }
+
+        // Channel avatar, on user profile entries
+        [XmlElement("thumbnail", Namespace = Xmlns.Media)]
+        public MediaThumbnail Thumbnail { get; set; }
+
+        // On playlist entries (a channel's playlists, saved playlists)
+        [XmlElement("playlistId", Namespace = Xmlns.YouTube)]
+        public string PlaylistId { get; set; }
+
+        // Number of videos, on playlist entries
+        [XmlElement("countHint", Namespace = Xmlns.YouTube)]
+        public int CountHint { get; set; }
+
+        [XmlIgnore]
+        public bool CountHintSpecified { get; set; }
 
         // Date the entry was added to a local feed (watched / favorited / downloaded)
         [XmlElement("added", Namespace = Xmlns.Local)]
@@ -58,8 +78,19 @@ namespace YouTube.Data
 
     public class Author
     {
+        // channel handle (or id), also used as the channel key for subscriptions
         [XmlElement("name")]
         public string Name { get; set; }
+
+        // channel title, when the server sends it
+        [XmlElement("displayName")]
+        public string DisplayName { get; set; }
+
+        [XmlIgnore]
+        public string Title
+        {
+            get { return string.IsNullOrEmpty(DisplayName) ? Name : DisplayName; }
+        }
 
         [XmlElement("uri")]
         public string Uri { get; set; }
@@ -84,5 +115,12 @@ namespace YouTube.Data
 
         [XmlAttribute("viewCount")]
         public double ViewCount { get; set; }
+
+        // on user profile entries
+        [XmlAttribute("subscriberCount")]
+        public double SubscriberCount { get; set; }
+
+        [XmlIgnore]
+        public bool SubscriberCountSpecified { get; set; }
     }
 }

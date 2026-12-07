@@ -47,17 +47,6 @@ namespace YouTube {
             }
         }
         
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("Unknown")]
-        public string InstanceType {
-            get {
-                return ((string)(this["InstanceType"]));
-            }
-            set {
-                this["InstanceType"] = value;
-            }
-        }
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
@@ -68,6 +57,18 @@ namespace YouTube {
             }
             set {
                 this["VideoQuality"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("18,22,37,17")]
+        public string SupportedFormats {
+            get {
+                return ((string)(this["SupportedFormats"]));
+            }
+            set {
+                this["SupportedFormats"] = value;
             }
         }
         
@@ -97,6 +98,18 @@ namespace YouTube {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool ClickToPlayPause {
+            get {
+                return ((bool)(this["ClickToPlayPause"]));
+            }
+            set {
+                this["ClickToPlayPause"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("0, 0, 0, 0")]
         public global::System.Drawing.Rectangle WindowBounds {
             get {
@@ -121,7 +134,7 @@ namespace YouTube {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool PlayInBrowse {
             get {
                 return ((bool)(this["PlayInBrowse"]));
@@ -146,12 +159,72 @@ namespace YouTube {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
-        public bool DownloadBeforePlay {
+        public bool SaveWhilePlaying {
             get {
-                return ((bool)(this["DownloadBeforePlay"]));
+                return ((bool)(this["SaveWhilePlaying"]));
             }
             set {
-                this["DownloadBeforePlay"] = value;
+                this["SaveWhilePlaying"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Grid")]
+        public string BrowseLayout {
+            get {
+                return ((string)(this["BrowseLayout"]));
+            }
+            set {
+                this["BrowseLayout"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Replace")]
+        public string QueueMode {
+            get {
+                return ((string)(this["QueueMode"]));
+            }
+            set {
+                this["QueueMode"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool QueueAutoPlay {
+            get {
+                return ((bool)(this["QueueAutoPlay"]));
+            }
+            set {
+                this["QueueAutoPlay"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool QueueRepeat {
+            get {
+                return ((bool)(this["QueueRepeat"]));
+            }
+            set {
+                this["QueueRepeat"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool QueueShuffle {
+            get {
+                return ((bool)(this["QueueShuffle"]));
+            }
+            set {
+                this["QueueShuffle"] = value;
             }
         }
     }

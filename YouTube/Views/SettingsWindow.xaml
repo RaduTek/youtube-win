@@ -1,0 +1,91 @@
+<Window x:Class="YouTube.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{x:Static SystemColors.ControlBrush}">
+    <Window.Resources>
+        <Style TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="6,6,6,4" />
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="75" />
+            <Setter Property="Height" Value="23" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="10">
+        <GroupBox Header="Instance">
+            <StackPanel>
+                <TextBlock Text="Base URL of the BackTube instance:" Margin="0,0,0,4" />
+                <DockPanel>
+                    <Button x:Name="TestButton" DockPanel.Dock="Right" Content="Test" Margin="6,0,0,0" Click="TestButton_Click" />
+                    <TextBox x:Name="InstanceUrlText" VerticalContentAlignment="Center" Height="23" />
+                </DockPanel>
+                <TextBlock x:Name="TestResultText" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="Video Player">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock Text="Preferred quality:" VerticalAlignment="Center" Width="110" />
+                    <ComboBox x:Name="QualityBox" Width="100" HorizontalAlignment="Left" />
+                </DockPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock Text="Supported formats:" Width="110" Margin="0,1,0,0" />
+                    <StackPanel>
+                        <WrapPanel x:Name="FormatsPanel" />
+                        <TextBlock Text="Formats this computer can't play can be turned off." Foreground="{x:Static SystemColors.GrayTextBrush}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+                <CheckBox x:Name="AutoPlayCheck" Content="Start playing videos when opened" />
+                <CheckBox x:Name="PlayInBrowseCheck" Content="Keep playing when switching to Browse" />
+                <CheckBox x:Name="ClickToPlayPauseCheck" Content="Click on the video to play or pause it" />
+                <CheckBox x:Name="LargeControlsCheck" Content="Larger player controls in full screen" />
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="Queue">
+            <DockPanel>
+                <TextBlock Text="When playing a video:" VerticalAlignment="Center" Width="110" />
+                <ComboBox x:Name="QueueModeBox" HorizontalAlignment="Left" Width="270">
+                    <ComboBoxItem Tag="Replace" Content="Replace the queue with its list" />
+                    <ComboBoxItem Tag="Append" Content="Add it to the queue" />
+                    <ComboBoxItem Tag="Keep" Content="Leave the queue as it is" />
+                </ComboBox>
+            </DockPanel>
+        </GroupBox>
+
+        <GroupBox Header="Downloads">
+            <StackPanel>
+                <TextBlock Text="Download folder:" Margin="0,0,0,4" />
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" Content="Browse..." Margin="6,0,0,0" Click="BrowseFolder_Click" />
+                    <TextBox x:Name="DownloadFolderText" VerticalContentAlignment="Center" Height="23" />
+                </DockPanel>
+                <CheckBox x:Name="SaveWhilePlayingCheck" Content="Save videos as they're playing" />
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="History">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Clear History" Click="ClearHistory_Click" />
+                <TextBlock Text="Videos you've watched are listed in History." VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+        </GroupBox>
+
+        <DockPanel Margin="0,4,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="OK" IsDefault="True" Margin="0,0,6,0" Click="OkButton_Click" />
+                <Button Content="Cancel" IsCancel="True" />
+            </StackPanel>
+            <TextBlock x:Name="VersionText" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+    </StackPanel>
+</Window>
