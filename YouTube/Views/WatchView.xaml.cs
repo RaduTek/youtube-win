@@ -6,16 +6,16 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using WMPLib;
 using YouTube.Api;
 using YouTube.Data;
 using YouTube.Player;
+using YouTube.Streaming;
 using YouTube.Themes;
 
 namespace YouTube.Views
 {
     /// <summary>
-    /// Watch page: video (played in the WMP host window over VideoArea), player controls,
+    /// Watch page: video (played in the host window over VideoArea), player controls,
     /// details and comments, related videos and the queue
     /// </summary>
     public partial class WatchView : UserControl
@@ -43,7 +43,6 @@ namespace YouTube.Views
 
         private bool autoPlay; // start playback once the video is opened
         private bool historyPending; // add to history once it plays
-        private bool waitingForDownload; // download before play: waiting for the file
         private bool streamsOpened; // the player has the video's URLs
         private bool loadingQueueMore;
 
@@ -113,14 +112,14 @@ namespace YouTube.Views
         #region Player setup
 
         /// <summary>
-        /// Creates the WMP window; needs the main window's handle
+        /// Creates the video window; needs the main window's handle
         /// </summary>
         public void InitializePlayer(Window window)
         {
             host = new PlayerHostForm();
             host.Initialize(new System.Windows.Interop.WindowInteropHelper(window).Handle);
 
-            player = new PlayerController(host.Player);
+            player = new PlayerController(host);
             player.StateChanged += Player_StateChanged;
             player.Tick += Player_Tick;
             player.MediaEnded += delegate { PlayAfterVideoEnded(); };
@@ -406,7 +405,6 @@ namespace YouTube.Views
 
             autoPlay = play;
             historyPending = !play;
-            waitingForDownload = false;
             streamsOpened = false;
 
             if (!navigatingBack && (history.Current == null || history.Current.VideoId != entry.VideoId))
@@ -426,7 +424,7 @@ namespace YouTube.Views
             SeekBar.IsEnabled = false;
             SeekBar.Maximum = Math.Max(1, entry.Media != null && entry.Media.Duration != null ? entry.Media.Duration.Seconds : 1);
             SeekBar.SetPosition(0);
-            SeekBar.BufferValue = 0;
+            SeekBar.BufferRanges = null;
             UpdateTime();
 
             ShowCover(play ? Cover.Loading : Cover.Start);
@@ -442,7 +440,7 @@ namespace YouTube.Views
             if (!complete) LoadFullDetails(entry.VideoId);
         }
 
-        // Plays the downloaded file if there is one, otherwise downloads it first (if enabled) or streams it
+        // Plays the downloaded file if there is one, otherwise streams it (saving it as it plays, if enabled)
         private void StartPlayback(Entry entry)
         {
             var localPath = DownloadManager.GetLocalPath(entry.VideoId);
@@ -450,17 +448,11 @@ namespace YouTube.Views
             if (localPath != null)
             {
                 streamsOpened = true;
-                player.OpenFile(localPath, autoPlay);
+                player.OpenFile(localPath, entry, autoPlay);
             }
-            else if (Settings.Default.DownloadBeforePlay)
+            else if (video.IsComplete || MediaSource.Find(entry.VideoId) != null)
             {
-                waitingForDownload = true;
-
-                var item = DownloadManager.Enqueue(entry, true);
-                ShowDownloadProgress(item ?? DownloadManager.Find(entry.VideoId));
-            }
-            else if (video.IsComplete)
-            {
+                // a video being downloaded already has its stream
                 OpenStreams(entry);
             }
 
@@ -475,7 +467,11 @@ namespace YouTube.Views
             foreach (var content in StreamSelector.GetStreams(entry))
                 urls.Add(content.Url);
 
-            player.Open(urls, autoPlay);
+            // a video being downloaded is played from its download, whatever its URL
+            var downloading = MediaSource.Find(entry.VideoId);
+            if (downloading != null && !urls.Contains(downloading.Url)) urls.Insert(0, downloading.Url);
+
+            player.Open(entry, urls, Settings.Default.SaveWhilePlaying, autoPlay);
         }
 
         // Full entry of a video from a feed: all of its streams, description, rating
@@ -500,14 +496,14 @@ namespace YouTube.Views
 
                     UpdateSubscriptionName(full);
 
-                    if (!wasOpened && !waitingForDownload) OpenStreams(full);
+                    if (!wasOpened) OpenStreams(full);
                 },
                 ex =>
                 {
                     if (!detailsRequests.IsCurrent(requestId) || video == null || video.VideoId != videoId) return;
 
                     // play what the feed entry lists
-                    if (!streamsOpened && !waitingForDownload) OpenStreams(video.Entry);
+                    if (!streamsOpened) OpenStreams(video.Entry);
                 });
         }
 
@@ -558,8 +554,7 @@ namespace YouTube.Views
         /// </summary>
         public void OnHiding()
         {
-            if (MainWindow.Instance.IsFullscreen)
-                MainWindow.Instance.SetFullscreen(false);
+            if (IsFullscreen) surface.ExitFullscreen();
 
             // the header goes back to the main window
             if (surface != null) surface.ExitOverlayMode();
@@ -623,7 +618,7 @@ namespace YouTube.Views
             get { return HelpCover.Visibility == Visibility.Visible; }
         }
 
-        // the WMP window is only shown when there's a video frame and no cover over it
+        // the video window is only shown when there's a video frame and no cover over it
         private void UpdateVideoVisible()
         {
             if (surface == null) return;
@@ -640,8 +635,6 @@ namespace YouTube.Views
 
             if (streamsOpened)
                 player.Play();
-            else if (waitingForDownload)
-                ShowDownloadProgress(DownloadManager.Find(video.VideoId));
 
             // otherwise it starts once the full entry is loaded
         }
@@ -678,7 +671,7 @@ namespace YouTube.Views
         {
             switch (player.State)
             {
-                case WMPPlayState.wmppsPlaying:
+                case PlayerState.Playing:
                     ShowCover(Cover.None);
 
                     if (historyPending && video != null)
@@ -687,21 +680,16 @@ namespace YouTube.Views
                         LocalFeed.History.Add(video.Entry);
                     }
 
-                    if (!SeekBar.IsEnabled)
-                    {
-                        SeekBar.IsEnabled = true;
-                        if (player.Duration > 0) SeekBar.Maximum = player.Duration;
-                    }
+                    EnableSeekBar();
                     break;
 
-                case WMPPlayState.wmppsPaused:
-                    // paused before it ever played (no auto play): keep the start screen
+                case PlayerState.Paused:
+                    // paused while it was opening: show the first frame
                     if (cover == Cover.Loading) ShowCover(Cover.None);
+                    EnableSeekBar();
                     break;
 
-                case WMPPlayState.wmppsTransitioning:
-                case WMPPlayState.wmppsBuffering:
-                case WMPPlayState.wmppsWaiting:
+                case PlayerState.Opening:
                     if (cover == Cover.None && !player.HasVideo && autoPlay) ShowCover(Cover.Loading);
                     break;
             }
@@ -712,12 +700,20 @@ namespace YouTube.Views
             if (surface != null) surface.AutoHide = player.IsPlaying;
         }
 
+        private void EnableSeekBar()
+        {
+            if (SeekBar.IsEnabled) return;
+
+            SeekBar.IsEnabled = true;
+            if (player.Duration > 0) SeekBar.Maximum = player.Duration;
+        }
+
         private void Player_Tick(object sender, EventArgs e)
         {
             if (!SeekBar.IsSeeking)
                 SeekBar.SetPosition(player.Position);
 
-            SeekBar.BufferValue = player.BufferedPosition;
+            SeekBar.BufferRanges = player.BufferedRanges;
             UpdateTime();
         }
 
@@ -763,7 +759,7 @@ namespace YouTube.Views
             MuteButton.Icon = Icons.Get(volumeIcon);
             MuteButton.ToolTip = (player.Mute ? "Unmute" : "Mute") + " (volume " + player.Volume + "%)";
 
-            var fullscreen = MainWindow.Instance != null && MainWindow.Instance.IsFullscreen;
+            var fullscreen = IsFullscreen;
             FullscreenButton.Icon = Icons.Get(fullscreen ? "PlayerExitFullscreen" : "PlayerFullscreen");
             FullscreenButton.ToolTip = fullscreen ? "Exit Full Screen" : "Full Screen";
 
@@ -829,36 +825,47 @@ namespace YouTube.Views
             ApplyLayout();
         }
 
+        private bool IsFullscreen
+        {
+            get { return surface != null && surface.IsFullscreen; }
+        }
+
         public void ToggleFullscreen()
         {
-            if (video == null) return;
+            if (video == null || surface == null) return;
 
-            MainWindow.Instance.SetFullscreen(!MainWindow.Instance.IsFullscreen);
+            // the main window stays as it is: the video area moves into a window covering the monitor
+            if (IsFullscreen)
+                surface.ExitFullscreen();
+            else
+                surface.EnterFullscreen(VideoSlot);
+
             ApplyLayout();
         }
 
         // Normal: video, controls and details on the left, sidebar on the right.
-        // Large and full screen: the video fills the window, the header and controls are overlays over it.
+        // Large: the video fills the window, the header and controls are overlays over it.
+        // Full screen: the video covers the monitor, the controls are an overlay over it; the main window keeps its layout.
         private void ApplyLayout()
         {
             if (surface == null) return;
 
-            var fullscreen = MainWindow.Instance.IsFullscreen;
-            var overlay = (largeLayout || fullscreen) && MainWindow.Instance.IsWatchVisible;
+            var fullscreen = IsFullscreen;
+            var large = largeLayout && MainWindow.Instance.IsWatchVisible;
+            var overlay = (large || fullscreen) && MainWindow.Instance.IsWatchVisible;
 
-            DetailsTabs.Visibility = overlay ? Visibility.Collapsed : Visibility.Visible;
-            SidebarColumn.Width = new GridLength(overlay ? 0 : 280);
-            SidebarTabs.Visibility = overlay ? Visibility.Collapsed : Visibility.Visible;
+            DetailsTabs.Visibility = large ? Visibility.Collapsed : Visibility.Visible;
+            SidebarColumn.Width = new GridLength(large ? 0 : 280);
+            SidebarTabs.Visibility = large ? Visibility.Collapsed : Visibility.Visible;
 
             // larger controls in full screen
             ControlsBar.LayoutTransform = fullscreen && Settings.Default.LargePlayerControls
                 ? new ScaleTransform(1.5, 1.5)
                 : null;
 
-            surface.IsFullscreen = fullscreen;
-
+            // the header is only an overlay in the large layout (in full screen it's hidden)
             if (overlay)
-                surface.EnterOverlayMode(MainWindow.Instance.HeaderSlotElement, ControlsSlot);
+                surface.EnterOverlayMode(large ? MainWindow.Instance.HeaderSlotElement : null, ControlsSlot);
             else
                 surface.ExitOverlayMode();
 
@@ -949,7 +956,7 @@ namespace YouTube.Views
                         if (alt) ToggleFullscreen(); else handled = false;
                         break;
                     case Key.T:
-                        if (!MainWindow.Instance.IsFullscreen) ToggleLargeLayout();
+                        if (!IsFullscreen) ToggleLargeLayout();
                         break;
                     case Key.F1:
                         ShowHelp(!IsHelpShown);
@@ -957,7 +964,7 @@ namespace YouTube.Views
                     case Key.Escape:
                         if (IsHelpShown)
                             ShowHelp(false);
-                        else if (MainWindow.Instance.IsFullscreen)
+                        else if (IsFullscreen)
                             ToggleFullscreen();
                         else
                             handled = false;
@@ -1068,44 +1075,6 @@ namespace YouTube.Views
             if (video == null || e.VideoId != video.VideoId) return;
 
             video.Refresh();
-
-            if (waitingForDownload) ShowDownloadProgress(e.Item);
-        }
-
-        // Download before play: progress on the cover, then playback from the file
-        private void ShowDownloadProgress(DownloadItem item)
-        {
-            if (item == null) return;
-
-            switch (item.Status)
-            {
-                case DownloadStatus.Downloaded:
-                    var path = DownloadManager.GetLocalPath(item.VideoId);
-                    if (path == null) break;
-
-                    waitingForDownload = false;
-                    streamsOpened = true;
-                    ShowCover(autoPlay ? Cover.Loading : Cover.Start);
-                    player.OpenFile(path, autoPlay);
-                    break;
-
-                case DownloadStatus.Error:
-                case DownloadStatus.Cancelled:
-                    var entry = video.Entry;
-                    ShowMessage("The video could not be downloaded.\n" + item.StatusText, "Retry", delegate
-                    {
-                        waitingForDownload = true;
-                        DownloadManager.Retry(entry.VideoId);
-                        ShowDownloadProgress(DownloadManager.Find(entry.VideoId) ?? DownloadManager.Enqueue(entry, true));
-                    });
-                    break;
-
-                default:
-                    // not started yet, the start screen stays until it's clicked
-                    if (cover == Cover.Start && !autoPlay) break;
-                    ShowMessage("Downloading the video before playing it...\n" + item.StatusText, null, null);
-                    break;
-            }
         }
 
         private void DetailsTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)

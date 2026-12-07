@@ -14,11 +14,6 @@ namespace YouTube
     {
         public static MainWindow Instance { get; private set; }
 
-        private bool isFullscreen;
-        private WindowState prevWindowState;
-        private WindowStyle prevWindowStyle;
-        private ResizeMode prevResizeMode;
-
         public MainWindow()
         {
             Instance = this;
@@ -270,46 +265,6 @@ namespace YouTube
 
         #endregion
 
-        #region Full screen
-
-        public bool IsFullscreen
-        {
-            get { return isFullscreen; }
-        }
-
-        /// <summary>
-        /// Borderless window covering the screen (the Watch view makes the video fill it)
-        /// </summary>
-        public void SetFullscreen(bool value)
-        {
-            if (isFullscreen == value) return;
-            isFullscreen = value;
-
-            if (value)
-            {
-                prevWindowState = WindowState;
-                prevWindowStyle = WindowStyle;
-                prevResizeMode = ResizeMode;
-
-                // maximizing a borderless window covers the taskbar, it has to be restored first
-                if (WindowState != WindowState.Normal)
-                    WindowState = WindowState.Normal;
-
-                WindowStyle = WindowStyle.None;
-                ResizeMode = ResizeMode.NoResize;
-                WindowState = WindowState.Maximized;
-            }
-            else
-            {
-                WindowState = WindowState.Normal;
-                WindowStyle = prevWindowStyle;
-                ResizeMode = prevResizeMode;
-                WindowState = prevWindowState;
-            }
-        }
-
-        #endregion
-
         #region Events
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -317,6 +272,9 @@ namespace YouTube
             Root.Focus();
 
             UpdateDownloadsButton();
+
+            // partial downloads of the last session (left videos that were saved while playing, unfinished downloads)
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, (Action)DownloadManager.ResumeSaved);
 
             // the default feed is loaded even when starting on a video, for switching to Browse
             Browse.Start();
@@ -327,10 +285,9 @@ namespace YouTube
 
         private void MainWindow_Closing(object sender, CancelEventArgs e)
         {
-            if (isFullscreen) SetFullscreen(false);
-
             SaveBounds();
             Watch.Shutdown();
+            DownloadManager.Shutdown();
         }
 
         private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)

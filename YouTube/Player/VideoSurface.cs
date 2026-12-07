@@ -9,10 +9,14 @@ using System.Windows.Threading;
 namespace YouTube.Player
 {
     /// <summary>
-    /// Keeps the WMP window (PlayerHostForm) placed over the video area of the main window,
+    /// Keeps the video window (PlayerHostForm) placed over the video area of the main window,
     /// and the overlay windows (header, player controls) over the video, when they have to be on top of it:
     /// in full screen and in the large layout. In the normal layout the controls are part of the main window,
     /// below the video, and no overlay is used.
+    ///
+    /// Full screen leaves the main window alone: the video area (with its cover screens) moves into a borderless
+    /// window covering the monitor, with the video window and the controls overlay on top of it. They're topmost
+    /// while the main window is active (over the taskbar), and go behind any other window that gets activated.
     ///
     /// Overlays auto-hide while a video plays, after a few seconds without mouse movement.
     /// </summary>
@@ -39,6 +43,12 @@ namespace YouTube.Player
         private FrameworkElement topContent, bottomContent;
         private Decorator topSlot, bottomSlot;
 
+        // full screen: the window the video area moves into, the slot it comes back to, the monitor it covers
+        private OverlayWindow fullscreenWindow;
+        private Decorator videoSlot;
+        private System.Drawing.Rectangle fullscreenBounds;
+        private bool suspendUpdates;
+
         public VideoSurface(Window window, PlayerHostForm host)
         {
             this.window = window;
@@ -58,9 +68,23 @@ namespace YouTube.Player
                 if (autoHide && !mouseOverOverlay) SetOverlaysVisible(false);
             };
 
-            host.Player.MouseMoveEvent += delegate { OnMouseActivity(); };
+            host.MouseMoved += delegate { OnMouseActivity(); };
 
-            // WMP can still take activation (e.g. focusing its window on a click): give it back to the main window
+            // full screen windows are on top only while the app is active
+            window.Activated += delegate { if (fullscreen) SetFullscreenOnTop(); };
+            window.Deactivated += delegate
+            {
+                // the foreground window is known once the switch is done
+                window.Dispatcher.BeginInvoke(DispatcherPriority.Background, (Action)delegate
+                {
+                    if (fullscreen && !window.IsActive) PutFullscreenBelow(NativeMethods.GetForegroundWindow());
+                });
+            };
+
+            // clicking the video while another app is active brings the app back (the video window never activates)
+            host.Clicked += delegate { if (fullscreen && !window.IsActive) window.Activate(); };
+
+            // the video window can still take activation in some cases: give it back to the main window
             host.Activated += delegate
             {
                 window.Dispatcher.BeginInvoke(DispatcherPriority.Input, (Action)delegate { window.Activate(); });
@@ -120,17 +144,131 @@ namespace YouTube.Player
         }
 
         /// <summary>
-        /// Full screen: the main window covers the screen and only the controls overlay is shown
+        /// Full screen: the video area covers the monitor of the main window, only the controls overlay is shown
         /// </summary>
         public bool IsFullscreen
         {
             get { return fullscreen; }
-            set
+        }
+
+        /// <summary>
+        /// Moves the content of the video slot (the video area with its cover screens) into a window
+        /// covering the monitor of the main window
+        /// </summary>
+        public void EnterFullscreen(Decorator slot)
+        {
+            if (fullscreen) return;
+
+            if (fullscreenWindow == null)
             {
-                if (fullscreen == value) return;
-                fullscreen = value;
-                Update();
+                // opaque, non-activating, owned by the main window (no taskbar button, minimized with it)
+                fullscreenWindow = new OverlayWindow(false, windowHandle);
+                fullscreenWindow.FontFamily = window.FontFamily;
+                fullscreenWindow.FontSize = window.FontSize;
             }
+
+            fullscreen = true;
+            videoSlot = slot;
+
+            MoveVideoArea(delegate
+            {
+                var content = slot.Child;
+                slot.Child = null;
+                fullscreenWindow.Content = content;
+
+                fullscreenBounds = System.Drawing.Rectangle.Empty;
+                PlaceFullscreenWindow();
+                SetFullscreenOnTop();
+
+                fullscreenWindow.UpdateLayout();
+            });
+        }
+
+        public void ExitFullscreen()
+        {
+            if (!fullscreen) return;
+            fullscreen = false;
+
+            MoveVideoArea(delegate
+            {
+                // back to the normal z-order: just above the main window, as owned windows
+                SetZOrder(host.Handle, NativeMethods.HWND_NOTOPMOST);
+
+                var content = (UIElement)fullscreenWindow.Content;
+                fullscreenWindow.Content = null;
+                fullscreenWindow.HideOverlay(false);
+                SetZOrder(fullscreenWindow.Handle, NativeMethods.HWND_NOTOPMOST);
+
+                videoSlot.Child = content;
+                videoSlot = null;
+
+                window.UpdateLayout();
+            });
+        }
+
+        // While the video area moves between windows, its position is stale until the new window's layout pass
+        // (the old size at the new place): nothing is placed until then. The overlays are hidden meanwhile and
+        // shown again in place: a shown layered WPF window moved off the screen makes WPF's render thread fail
+        // (UCEERR_RENDERTHREADFAILURE), which crashes the app.
+        private void MoveVideoArea(Action move)
+        {
+            if (topOverlay != null)
+            {
+                topOverlay.HideOverlay(false);
+                bottomOverlay.HideOverlay(false);
+            }
+
+            suspendUpdates = true;
+            try
+            {
+                move();
+            }
+            finally
+            {
+                suspendUpdates = false;
+            }
+
+            Update();
+        }
+
+        // covers the monitor the main window is on (again, if it was moved to another one)
+        private void PlaceFullscreenWindow()
+        {
+            var bounds = System.Windows.Forms.Screen.FromHandle(windowHandle).Bounds;
+            if (bounds == fullscreenBounds) return;
+
+            fullscreenBounds = bounds;
+            fullscreenWindow.ShowAt(bounds.X, bounds.Y, bounds.Width, bounds.Height, false);
+        }
+
+        // over all windows (and the taskbar): the full screen window, the video window over it,
+        // then the overlays (owned by the video window, they follow it)
+        private void SetFullscreenOnTop()
+        {
+            SetZOrder(fullscreenWindow.Handle, NativeMethods.HWND_TOPMOST);
+            SetZOrder(host.Handle, NativeMethods.HWND_TOPMOST);
+        }
+
+        // another window was activated: the full screen windows go right below it (no longer topmost)
+        private void PutFullscreenBelow(IntPtr foreground)
+        {
+            if (foreground == IntPtr.Zero || foreground == windowHandle || IsOwnWindow(foreground)) return;
+
+            SetZOrder(host.Handle, foreground);
+            SetZOrder(fullscreenWindow.Handle, host.Handle);
+        }
+
+        private bool IsOwnWindow(IntPtr handle)
+        {
+            return handle == host.Handle
+                || (fullscreenWindow != null && handle == fullscreenWindow.Handle)
+                || (topOverlay != null && (handle == topOverlay.Handle || handle == bottomOverlay.Handle));
+        }
+
+        private static void SetZOrder(IntPtr handle, IntPtr insertAfter)
+        {
+            NativeMethods.SetWindowPos(handle, insertAfter, 0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
         }
 
         /// <summary>
@@ -170,7 +308,10 @@ namespace YouTube.Player
         /// </summary>
         public void EnterOverlayMode(Decorator headerSlot, Decorator controlsSlot)
         {
-            if (overlayMode) return;
+            if (overlayMode && headerSlot == topSlot) return;
+
+            // the header joins or leaves the overlays
+            if (overlayMode) ExitOverlayMode();
 
             // creating the windows runs layout passes, which call Update: overlay mode starts once they exist
             EnsureOverlays();
@@ -179,9 +320,13 @@ namespace YouTube.Player
             topSlot = headerSlot;
             bottomSlot = controlsSlot;
 
-            topContent = (FrameworkElement)topSlot.Child;
-            topSlot.Child = null;
-            topOverlay.Content = topContent;
+            // no header slot: the header stays in the main window (full screen from the normal layout)
+            if (topSlot != null)
+            {
+                topContent = (FrameworkElement)topSlot.Child;
+                topSlot.Child = null;
+                topOverlay.Content = topContent;
+            }
 
             bottomContent = (FrameworkElement)bottomSlot.Child;
             bottomSlot.Child = null;
@@ -203,13 +348,17 @@ namespace YouTube.Player
             topOverlay.HideOverlay(false);
             bottomOverlay.HideOverlay(false);
 
-            topOverlay.Content = null;
-            topSlot.Child = topContent;
+            if (topSlot != null)
+            {
+                topOverlay.Content = null;
+                topSlot.Child = topContent;
+            }
 
             bottomOverlay.Content = null;
             bottomSlot.Child = bottomContent;
 
             topContent = bottomContent = null;
+            topSlot = bottomSlot = null;
 
             autoHideTimer.Stop();
             ShowCursor();
@@ -359,16 +508,18 @@ namespace YouTube.Player
         }
 
         /// <summary>
-        /// Places (or hides) the WMP window and the overlays
+        /// Places (or hides) the video window and the overlays
         /// </summary>
         public void Update()
         {
-            if (host.IsDisposed) return;
+            if (host.IsDisposed || suspendUpdates) return;
+
+            if (fullscreen) PlaceFullscreenWindow();
 
             Rect rect;
             var available = GetVideoRect(out rect);
 
-            // WMP window
+            // video window
             if (available && videoVisible)
             {
                 if (!hostShown || rect != lastRect)
@@ -478,6 +629,7 @@ namespace YouTube.Player
             ShowCursor();
 
             if (overlayMode) ExitOverlayMode();
+            if (fullscreen) ExitFullscreen();
 
             if (topOverlay != null)
             {

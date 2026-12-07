@@ -296,12 +296,9 @@
                             <Border Margin="0,0,0,1" Background="{StaticResource SeekTrackBrush}"
                                     BorderBrush="{StaticResource SeekTrackBorderBrush}" BorderThickness="0,1,0,0" />
                         </Border>
-                        <Rectangle Height="5" VerticalAlignment="Center" Fill="{StaticResource SeekBufferBrush}"
-                                   RenderTransformOrigin="0,0.5" Margin="0,0,0,0">
-                            <Rectangle.RenderTransform>
-                                <ScaleTransform ScaleX="{Binding BufferFraction, RelativeSource={RelativeSource TemplatedParent}}" />
-                            </Rectangle.RenderTransform>
-                        </Rectangle>
+                        <c:SeekBufferBar Height="5" VerticalAlignment="Center" Fill="{StaticResource SeekBufferBrush}"
+                                         Ranges="{TemplateBinding BufferRanges}"
+                                         Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" />
                         <Track x:Name="PART_Track">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Style="{StaticResource SeekBarFill}" Command="Slider.DecreaseLarge" />

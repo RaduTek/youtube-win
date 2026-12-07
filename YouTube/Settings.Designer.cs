@@ -147,12 +147,12 @@ namespace YouTube {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
-        public bool DownloadBeforePlay {
+        public bool SaveWhilePlaying {
             get {
-                return ((bool)(this["DownloadBeforePlay"]));
+                return ((bool)(this["SaveWhilePlaying"]));
             }
             set {
-                this["DownloadBeforePlay"] = value;
+                this["SaveWhilePlaying"] = value;
             }
         }
         

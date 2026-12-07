@@ -59,7 +59,7 @@ namespace YouTube.Views
             }
 
             DownloadFolderText.Text = Settings.Default.DownloadFolder;
-            DownloadBeforePlayCheck.IsChecked = Settings.Default.DownloadBeforePlay;
+            SaveWhilePlayingCheck.IsChecked = Settings.Default.SaveWhilePlaying;
         }
 
         private string InstanceUrl
@@ -117,7 +117,7 @@ namespace YouTube.Views
             Settings.Default.LargePlayerControls = LargeControlsCheck.IsChecked == true;
             Settings.Default.QueueMode = (string)((ComboBoxItem)QueueModeBox.SelectedItem).Tag;
             Settings.Default.DownloadFolder = DownloadFolderText.Text.Trim();
-            Settings.Default.DownloadBeforePlay = DownloadBeforePlayCheck.IsChecked == true;
+            Settings.Default.SaveWhilePlaying = SaveWhilePlayingCheck.IsChecked == true;
 
             Settings.Default.Save();
         }

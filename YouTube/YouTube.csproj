@@ -75,14 +75,6 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="AxInterop.WMPLib, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>.\AxInterop.WMPLib.dll</HintPath>
-    </Reference>
-    <Reference Include="Interop.WMPLib, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>.\Interop.WMPLib.dll</HintPath>
-    </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="PresentationFramework.Aero">
@@ -159,6 +151,10 @@
     <Compile Include="Data\Entry.cs" />
     <Compile Include="Data\Feed.cs" />
     <Compile Include="Data\Media.cs" />
+    <Compile Include="Player\DirectShow\DsInterop.cs" />
+    <Compile Include="Player\DirectShow\GraphPlayer.cs" />
+    <Compile Include="Player\DirectShow\Mp4SourceFilter.cs" />
+    <Compile Include="Player\DirectShow\TrackFormats.cs" />
     <Compile Include="Player\NativeMethods.cs" />
     <Compile Include="Player\OverlayWindow.cs" />
     <Compile Include="Player\PlayerController.cs" />
@@ -173,6 +169,11 @@
     <Compile Include="Services\PlaybackQueue.cs" />
     <Compile Include="Services\ThumbnailLoader.cs" />
     <Compile Include="Services\Utils.cs" />
+    <Compile Include="Streaming\MediaCache.cs" />
+    <Compile Include="Streaming\MediaSource.cs" />
+    <Compile Include="Streaming\Mp4Demuxer.cs" />
+    <Compile Include="Streaming\RangeDownloader.cs" />
+    <Compile Include="Streaming\RangeSet.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Settings.Designer.cs">
       <AutoGen>True</AutoGen>
@@ -186,8 +187,6 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
     <None Include="YouTube_TemporaryKey.pfx" />
-    <None Include="AxInterop.WMPLib.dll" />
-    <None Include="Interop.WMPLib.dll" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\Icons\96\*.png" />
@@ -210,28 +209,6 @@
       <ProductName>Windows Installer 3.1</ProductName>
       <Install>true</Install>
     </BootstrapperPackage>
-  </ItemGroup>
-  <ItemGroup>
-    <PublishFile Include="AxInterop.WMPLib">
-      <Visible>False</Visible>
-      <Group>
-      </Group>
-      <TargetPath>
-      </TargetPath>
-      <PublishState>Include</PublishState>
-      <IncludeHash>True</IncludeHash>
-      <FileType>Assembly</FileType>
-    </PublishFile>
-    <PublishFile Include="Interop.WMPLib">
-      <Visible>False</Visible>
-      <Group>
-      </Group>
-      <TargetPath>
-      </TargetPath>
-      <PublishState>Include</PublishState>
-      <IncludeHash>True</IncludeHash>
-      <FileType>Assembly</FileType>
-    </PublishFile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 

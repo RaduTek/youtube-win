@@ -19,93 +19,96 @@
                 <RowDefinition x:Name="DetailsRow" Height="154" />
             </Grid.RowDefinitions>
 
-            <!-- The WMP window is placed over this area; cover screens are shown here when there's no video frame -->
-            <Grid x:Name="VideoArea" Background="Black" ClipToBounds="True" MouseMove="VideoArea_MouseMove">
-                <!-- the 16:9 part of the 4:3 thumbnail, as large as the video area allows -->
-                <Viewbox Stretch="Uniform">
-                    <Grid Width="480" Height="270" ClipToBounds="True">
-                        <c:Thumbnail x:Name="CoverThumbnail" HighQuality="True" DecodeWidth="480" />
-                    </Grid>
-                </Viewbox>
-
-                <!-- start: play button over the thumbnail -->
-                <Grid x:Name="StartCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
-                      MouseLeftButtonUp="StartCover_Click">
-                    <Image Source="{t:Icon PlayerThumbPlay}" Style="{StaticResource IconImage}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Grid>
-
-                <!-- loading -->
-                <Grid x:Name="LoadingCover" Visibility="Collapsed">
-                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
-                    <Control Style="{StaticResource LoadingSpinner}" Foreground="White" />
-                </Grid>
-
-                <!-- end of video / queue: replay -->
-                <Grid x:Name="EndCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
-                      MouseLeftButtonUp="EndCover_Click">
-                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
-                    <Image Source="{t:Icon PlayerThumbReplay}" Style="{StaticResource IconImage}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Grid>
-
-                <!-- message (download progress, error) -->
-                <Grid x:Name="MessageCover" Visibility="Collapsed">
-                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
-                    <Border Background="{StaticResource CoverBoxBrush}" CornerRadius="4" Padding="16,12"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="400">
-                        <StackPanel>
-                            <TextBlock x:Name="MessageText" Foreground="White" FontSize="13" TextWrapping="Wrap"
-                                       TextAlignment="Center" />
-                            <Button x:Name="MessageAction" Style="{StaticResource LinkButtonDark}" HorizontalAlignment="Center"
-                                    Margin="0,8,0,0" Click="MessageAction_Click" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <!-- keyboard help (F1) -->
-                <Grid x:Name="HelpCover" Visibility="Collapsed" Background="Transparent"
-                      MouseLeftButtonUp="HelpCover_Click">
-                    <Rectangle Fill="{StaticResource CoverShadeBrush}" />
-                    <Border Background="{StaticResource CoverBoxBrush}" CornerRadius="4" Padding="16,12"
-                            HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Grid TextElement.Foreground="White">
-                            <Grid.Resources>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Margin" Value="0,1,16,1" />
-                                </Style>
-                            </Grid.Resources>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.ColumnSpan="2" Text="Keyboard shortcuts" FontWeight="Bold" FontSize="13" Margin="0,0,0,6" />
-                            <TextBlock Grid.Row="1" Text="Space, K" FontWeight="Bold" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Play / pause" />
-                            <TextBlock Grid.Row="2" Text="Left, J / Right, L" FontWeight="Bold" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Seek back / forward 5 seconds (1 with Shift)" />
-                            <TextBlock Grid.Row="3" Text="0 - 9" FontWeight="Bold" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="Seek to 0% - 90% of the video" />
-                            <TextBlock Grid.Row="4" Text="Up / Down" FontWeight="Bold" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" Text="Volume up / down" />
-                            <TextBlock Grid.Row="5" Text="M" FontWeight="Bold" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" Text="Mute" />
-                            <TextBlock Grid.Row="6" Text="F, F11, Alt+Enter" FontWeight="Bold" />
-                            <TextBlock Grid.Row="6" Grid.Column="1" Text="Full screen" />
-                            <TextBlock Grid.Row="7" Text="T" FontWeight="Bold" />
-                            <TextBlock Grid.Row="7" Grid.Column="1" Text="Large / normal player" />
-                            <TextBlock Grid.Row="8" Text="Esc" FontWeight="Bold" />
-                            <TextBlock Grid.Row="8" Grid.Column="1" Text="Exit full screen" />
-                            <TextBlock Grid.Row="9" Text="F1" FontWeight="Bold" />
-                            <TextBlock Grid.Row="9" Grid.Column="1" Text="Show / hide this help" />
+            <!-- The video window is placed over this area; cover screens are shown here when there's no video frame.
+                 In full screen the area moves out of its slot, into a window covering the monitor. -->
+            <Border x:Name="VideoSlot" Background="Black">
+                <Grid x:Name="VideoArea" Background="Black" ClipToBounds="True" MouseMove="VideoArea_MouseMove">
+                    <!-- the 16:9 part of the 4:3 thumbnail, as large as the video area allows -->
+                    <Viewbox Stretch="Uniform">
+                        <Grid Width="480" Height="270" ClipToBounds="True">
+                            <c:Thumbnail x:Name="CoverThumbnail" HighQuality="True" DecodeWidth="480" />
                         </Grid>
-                    </Border>
+                    </Viewbox>
+
+                    <!-- start: play button over the thumbnail -->
+                    <Grid x:Name="StartCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
+                          MouseLeftButtonUp="StartCover_Click">
+                        <Image Source="{t:Icon PlayerThumbPlay}" Style="{StaticResource IconImage}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- loading -->
+                    <Grid x:Name="LoadingCover" Visibility="Collapsed">
+                        <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                        <Control Style="{StaticResource LoadingSpinner}" Foreground="White" />
+                    </Grid>
+
+                    <!-- end of video / queue: replay -->
+                    <Grid x:Name="EndCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
+                          MouseLeftButtonUp="EndCover_Click">
+                        <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                        <Image Source="{t:Icon PlayerThumbReplay}" Style="{StaticResource IconImage}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- message (download progress, error) -->
+                    <Grid x:Name="MessageCover" Visibility="Collapsed">
+                        <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                        <Border Background="{StaticResource CoverBoxBrush}" CornerRadius="4" Padding="16,12"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="400">
+                            <StackPanel>
+                                <TextBlock x:Name="MessageText" Foreground="White" FontSize="13" TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                                <Button x:Name="MessageAction" Style="{StaticResource LinkButtonDark}" HorizontalAlignment="Center"
+                                        Margin="0,8,0,0" Click="MessageAction_Click" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- keyboard help (F1) -->
+                    <Grid x:Name="HelpCover" Visibility="Collapsed" Background="Transparent"
+                          MouseLeftButtonUp="HelpCover_Click">
+                        <Rectangle Fill="{StaticResource CoverShadeBrush}" />
+                        <Border Background="{StaticResource CoverBoxBrush}" CornerRadius="4" Padding="16,12"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid TextElement.Foreground="White">
+                                <Grid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,1,16,1" />
+                                    </Style>
+                                </Grid.Resources>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.ColumnSpan="2" Text="Keyboard shortcuts" FontWeight="Bold" FontSize="13" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="1" Text="Space, K" FontWeight="Bold" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Play / pause" />
+                                <TextBlock Grid.Row="2" Text="Left, J / Right, L" FontWeight="Bold" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Seek back / forward 5 seconds (1 with Shift)" />
+                                <TextBlock Grid.Row="3" Text="0 - 9" FontWeight="Bold" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Seek to 0% - 90% of the video" />
+                                <TextBlock Grid.Row="4" Text="Up / Down" FontWeight="Bold" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Volume up / down" />
+                                <TextBlock Grid.Row="5" Text="M" FontWeight="Bold" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Mute" />
+                                <TextBlock Grid.Row="6" Text="F, F11, Alt+Enter" FontWeight="Bold" />
+                                <TextBlock Grid.Row="6" Grid.Column="1" Text="Full screen" />
+                                <TextBlock Grid.Row="7" Text="T" FontWeight="Bold" />
+                                <TextBlock Grid.Row="7" Grid.Column="1" Text="Large / normal player" />
+                                <TextBlock Grid.Row="8" Text="Esc" FontWeight="Bold" />
+                                <TextBlock Grid.Row="8" Grid.Column="1" Text="Exit full screen" />
+                                <TextBlock Grid.Row="9" Text="F1" FontWeight="Bold" />
+                                <TextBlock Grid.Row="9" Grid.Column="1" Text="Show / hide this help" />
+                            </Grid>
+                        </Border>
+                    </Grid>
                 </Grid>
-            </Grid>
+            </Border>
 
             <!-- Player controls; moved into an overlay over the video in the large layout and full screen -->
             <Border x:Name="ControlsSlot" Grid.Row="1">

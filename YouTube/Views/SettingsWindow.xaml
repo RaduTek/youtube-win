@@ -68,7 +68,7 @@
                     <Button DockPanel.Dock="Right" Content="Browse..." Margin="6,0,0,0" Click="BrowseFolder_Click" />
                     <TextBox x:Name="DownloadFolderText" VerticalContentAlignment="Center" Height="23" />
                 </DockPanel>
-                <CheckBox x:Name="DownloadBeforePlayCheck" Content="Download videos before playing them" />
+                <CheckBox x:Name="SaveWhilePlayingCheck" Content="Save videos as they're playing" />
             </StackPanel>
         </GroupBox>
 

@@ -1,18 +1,29 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using YouTube.Player.DirectShow;
 
 namespace YouTube.Player
 {
     /// <summary>
-    /// Borderless WinForms window holding the Windows Media Player control. It's placed over the
-    /// video area of the main window, so the video is drawn by WMP itself and not through WPF's
-    /// (slow on the target hardware) composition.
+    /// Borderless window the video renderer draws into. It's placed over the video area of the main window,
+    /// so the video is drawn by the renderer itself and not through WPF's (slow on the target hardware)
+    /// composition.
     /// It's owned by the main window and never takes activation, so keyboard input stays with the main window.
     /// </summary>
     public class PlayerHostForm : Form
     {
-        public AxWMPLib.AxWindowsMediaPlayer Player { get; private set; }
+        /// <summary>
+        /// Message the filter graph posts its events with
+        /// </summary>
+        internal const int GraphNotifyMessage = 0x8000 + 1; // WM_APP + 1
+
+        private const int WM_DISPLAYCHANGE = 0x007E;
+        private const int WM_LBUTTONUP = 0x0202;
+        private const int WM_LBUTTONDBLCLK = 0x0203;
+        private const int WM_MOUSEMOVE = 0x0200;
+
+        private GraphPlayer graph;
 
         public PlayerHostForm()
         {
@@ -22,21 +33,45 @@ namespace YouTube.Player
             BackColor = Color.Black;
             Text = "YouTube Video";
 
-            Player = new AxWMPLib.AxWindowsMediaPlayer();
-            Player.Dock = DockStyle.Fill;
-            Player.TabStop = false;
-            Controls.Add(Player);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true);
         }
 
         /// <summary>
-        /// Creates the window and the WMP control without showing anything on screen
+        /// Left click on the video
+        /// </summary>
+        public event EventHandler Clicked;
+
+        public event EventHandler DoubleClicked;
+
+        public event EventHandler MouseMoved;
+
+        /// <summary>
+        /// The filter graph has events (GraphPlayer.GetEvents)
+        /// </summary>
+        public event EventHandler GraphNotify;
+
+        /// <summary>
+        /// The graph drawing into this window
+        /// </summary>
+        internal GraphPlayer Graph
+        {
+            get { return graph; }
+            set
+            {
+                graph = value;
+                if (graph != null) graph.SetVideoRect(ClientSize.Width, ClientSize.Height);
+                Invalidate();
+            }
+        }
+
+        /// <summary>
+        /// Creates the window without showing anything on screen
         /// </summary>
         public void Initialize(IntPtr owner)
         {
             Location = new Point(-32000, -32000);
             Size = new Size(16, 9);
 
-            // the ActiveX control is only created along with a shown window
             Show();
             NativeMethods.SetOwner(Handle, owner);
             NativeMethods.Hide(Handle);
@@ -57,13 +92,59 @@ namespace YouTube.Player
             }
         }
 
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (graph != null) graph.SetVideoRect(ClientSize.Width, ClientSize.Height);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (graph != null && graph.PaintsWindow)
+            {
+                var hdc = e.Graphics.GetHdc();
+                try
+                {
+                    graph.Repaint(hdc);
+                }
+                finally
+                {
+                    e.Graphics.ReleaseHdc(hdc);
+                }
+                return;
+            }
+
+            e.Graphics.Clear(Color.Black);
+        }
+
         protected override void WndProc(ref Message m)
         {
-            // clicks on the video don't activate this window (WMP's child window passes this on to us)
-            if (m.Msg == NativeMethods.WM_MOUSEACTIVATE)
+            switch (m.Msg)
             {
-                m.Result = (IntPtr)NativeMethods.MA_NOACTIVATE;
-                return;
+                case NativeMethods.WM_MOUSEACTIVATE:
+                    // clicks on the video don't activate this window
+                    m.Result = (IntPtr)NativeMethods.MA_NOACTIVATE;
+                    return;
+
+                case WM_LBUTTONUP:
+                    if (Clicked != null) Clicked(this, EventArgs.Empty);
+                    break;
+
+                case WM_LBUTTONDBLCLK:
+                    if (DoubleClicked != null) DoubleClicked(this, EventArgs.Empty);
+                    break;
+
+                case WM_MOUSEMOVE:
+                    if (MouseMoved != null) MouseMoved(this, EventArgs.Empty);
+                    break;
+
+                case WM_DISPLAYCHANGE:
+                    if (graph != null) graph.DisplayModeChanged();
+                    break;
+
+                case GraphNotifyMessage:
+                    if (GraphNotify != null) GraphNotify(this, EventArgs.Empty);
+                    return;
             }
 
             base.WndProc(ref m);

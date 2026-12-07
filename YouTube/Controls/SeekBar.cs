@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using YouTube.Streaming;
 
 namespace YouTube.Controls
 {
@@ -12,34 +15,23 @@ namespace YouTube.Controls
     }
 
     /// <summary>
-    /// Player seek bar: a slider that also shows how much is buffered, and reports a seek
+    /// Player seek bar: a slider that also shows which parts of the video are downloaded, and reports a seek
     /// only once the user is done (thumb released, or a click on the track).
     /// Value updates from playback are ignored while the user drags the thumb.
     /// </summary>
     public class SeekBar : Slider
     {
-        public static readonly DependencyProperty BufferValueProperty =
-            DependencyProperty.Register("BufferValue", typeof(double), typeof(SeekBar),
-                new PropertyMetadata(0.0, OnBufferChanged));
-
-        private static readonly DependencyPropertyKey BufferFractionPropertyKey =
-            DependencyProperty.RegisterReadOnly("BufferFraction", typeof(double), typeof(SeekBar),
-                new PropertyMetadata(0.0));
-
-        public static readonly DependencyProperty BufferFractionProperty = BufferFractionPropertyKey.DependencyProperty;
-
-        public double BufferValue
-        {
-            get { return (double)GetValue(BufferValueProperty); }
-            set { SetValue(BufferValueProperty, value); }
-        }
+        public static readonly DependencyProperty BufferRangesProperty =
+            DependencyProperty.Register("BufferRanges", typeof(IList<Range<double>>), typeof(SeekBar),
+                new PropertyMetadata(null));
 
         /// <summary>
-        /// BufferValue as a fraction of the range, for the template
+        /// Downloaded parts, in the units of Value (seconds)
         /// </summary>
-        public double BufferFraction
+        public IList<Range<double>> BufferRanges
         {
-            get { return (double)GetValue(BufferFractionProperty); }
+            get { return (IList<Range<double>>)GetValue(BufferRangesProperty); }
+            set { SetValue(BufferRangesProperty, value); }
         }
 
         public event EventHandler<SeekEventArgs> SeekFinished;
@@ -59,24 +51,6 @@ namespace YouTube.Controls
         {
             if (!IsSeeking)
                 Value = Math.Max(Minimum, Math.Min(Maximum, value));
-        }
-
-        private static void OnBufferChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            ((SeekBar)d).UpdateBufferFraction();
-        }
-
-        protected override void OnMaximumChanged(double oldMaximum, double newMaximum)
-        {
-            base.OnMaximumChanged(oldMaximum, newMaximum);
-            UpdateBufferFraction();
-        }
-
-        private void UpdateBufferFraction()
-        {
-            var range = Maximum - Minimum;
-            var fraction = range > 0 ? (BufferValue - Minimum) / range : 0;
-            SetValue(BufferFractionPropertyKey, Math.Max(0, Math.Min(1, fraction)));
         }
 
         protected override void OnThumbDragStarted(DragStartedEventArgs e)
@@ -105,6 +79,73 @@ namespace YouTube.Controls
         {
             if (SeekFinished != null)
                 SeekFinished(this, new SeekEventArgs { Position = Value });
+        }
+    }
+
+    /// <summary>
+    /// Draws the downloaded ranges of a seek bar, as parts of its width
+    /// </summary>
+    public class SeekBufferBar : FrameworkElement
+    {
+        public static readonly DependencyProperty RangesProperty =
+            DependencyProperty.Register("Ranges", typeof(IList<Range<double>>), typeof(SeekBufferBar),
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public static readonly DependencyProperty MinimumProperty =
+            DependencyProperty.Register("Minimum", typeof(double), typeof(SeekBufferBar),
+                new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public static readonly DependencyProperty MaximumProperty =
+            DependencyProperty.Register("Maximum", typeof(double), typeof(SeekBufferBar),
+                new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public static readonly DependencyProperty FillProperty =
+            DependencyProperty.Register("Fill", typeof(Brush), typeof(SeekBufferBar),
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public IList<Range<double>> Ranges
+        {
+            get { return (IList<Range<double>>)GetValue(RangesProperty); }
+            set { SetValue(RangesProperty, value); }
+        }
+
+        public double Minimum
+        {
+            get { return (double)GetValue(MinimumProperty); }
+            set { SetValue(MinimumProperty, value); }
+        }
+
+        public double Maximum
+        {
+            get { return (double)GetValue(MaximumProperty); }
+            set { SetValue(MaximumProperty, value); }
+        }
+
+        public Brush Fill
+        {
+            get { return (Brush)GetValue(FillProperty); }
+            set { SetValue(FillProperty, value); }
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var ranges = Ranges;
+            var range = Maximum - Minimum;
+            var width = ActualWidth;
+
+            if (ranges == null || Fill == null || range <= 0 || width <= 0) return;
+
+            foreach (var part in ranges)
+            {
+                var start = Math.Max(0, Math.Min(1, (part.Start - Minimum) / range)) * width;
+                var end = Math.Max(0, Math.Min(1, (part.End - Minimum) / range)) * width;
+
+                // whole pixels, so neighbouring ranges don't show seams
+                start = Math.Floor(start);
+                end = Math.Ceiling(end);
+
+                if (end > start) dc.DrawRectangle(Fill, null, new Rect(start, 0, end - start, ActualHeight));
+            }
         }
     }
 }

@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Threading;
 using YouTube.Api;
 using YouTube.Data;
+using YouTube.Streaming;
 
 namespace YouTube
 {
@@ -35,7 +35,10 @@ namespace YouTube
 
         public string Error { get; set; }
 
-        public WebClient Client { get; set; }
+        /// <summary>
+        /// The download, once started (shared with the player if it plays the video)
+        /// </summary>
+        public MediaSource Source { get; set; }
 
         public string StatusText
         {
@@ -67,6 +70,11 @@ namespace YouTube
     /// <summary>
     /// Downloads videos one at a time. Finished downloads are stored in LocalFeed.Downloads,
     /// unfinished ones (waiting, downloading, failed, cancelled) are kept in Items.
+    ///
+    /// Downloads go through MediaSource, like playback: a video being played is downloaded from the
+    /// player's own download (it's saved instead of thrown away), and partial downloads are resumed.
+    /// Videos saved by the player while playing are registered here too.
+    ///
     /// Only meant to be used from the UI thread.
     /// </summary>
     public static class DownloadManager
@@ -76,6 +84,11 @@ namespace YouTube
         public static event EventHandler<DownloadEventArgs> Changed;
 
         private static DownloadItem current;
+
+        static DownloadManager()
+        {
+            MediaSource.Saved += (s, e) => OnSaved((MediaSource)s);
+        }
 
         /// <summary>
         /// Number of downloads waiting or in progress
@@ -102,6 +115,7 @@ namespace YouTube
         /// <summary>
         /// Adds a video to the download queue; first puts it in front of the waiting downloads.
         /// Returns null if the video is already downloaded.
+        /// A video that's being played is saved from the player's download right away.
         /// </summary>
         public static DownloadItem Enqueue(Entry entry, bool first)
         {
@@ -131,6 +145,16 @@ namespace YouTube
                 Items.Insert(current != null && Items.Contains(current) ? Items.IndexOf(current) + 1 : 0, item);
             }
 
+            // already downloading for the player: no need to wait for a turn
+            var playing = MediaSource.Find(videoId);
+            if (playing != null)
+            {
+                item.Status = DownloadStatus.Downloading;
+                Attach(item, MediaSource.Acquire(item.Entry, null, true));
+                OnChanged(item);
+                return item;
+            }
+
             OnChanged(item);
             StartNext();
 
@@ -142,16 +166,18 @@ namespace YouTube
             var item = Find(videoId);
             if (item == null) return;
 
-            if (item.Status == DownloadStatus.Downloading && item.Client != null)
+            if (item.Status == DownloadStatus.Downloading)
             {
-                // finishes in Client_DownloadFileCompleted
-                item.Client.CancelAsync();
-            }
-            else if (item.Status == DownloadStatus.Downloading)
-            {
-                // still resolving the stream URL
+                if (item.Source != null)
+                {
+                    // the player (if it has it) stops saving it too
+                    var source = Detach(item);
+                    source.Save = false;
+                    source.Release();
+                }
+
                 item.Status = DownloadStatus.Cancelled;
-                current = null;
+                if (current == item) current = null;
                 OnChanged(item);
                 StartNext();
             }
@@ -215,6 +241,31 @@ namespace YouTube
                 Process.Start("explorer.exe", "/select,\"" + path + "\"");
         }
 
+        /// <summary>
+        /// Queues the partial downloads left from the last session (in the downloads folder)
+        /// </summary>
+        public static void ResumeSaved()
+        {
+            foreach (var info in MediaSource.FindSavedParts())
+            {
+                if (Find(info.Entry.VideoId) == null && GetLocalPath(info.Entry.VideoId) == null)
+                    Enqueue(info.Entry, false);
+            }
+        }
+
+        /// <summary>
+        /// Stops the downloads, keeping what's downloaded to resume next time
+        /// </summary>
+        public static void Shutdown()
+        {
+            foreach (var item in Items)
+            {
+                if (item.Source != null) Detach(item).Release();
+            }
+
+            current = null;
+        }
+
         private static void StartNext()
         {
             if (current != null) return;
@@ -233,12 +284,10 @@ namespace YouTube
         {
             current = item;
 
-            string path;
-
             try
             {
                 Directory.CreateDirectory(Settings.Default.DownloadFolder);
-                path = Utils.GetVideoFilePath(item.VideoId, item.Entry.Title);
+                var path = Utils.GetVideoFilePath(item.VideoId, item.Entry.Title);
 
                 // file from an earlier download that isn't registered yet
                 if (File.Exists(path))
@@ -258,6 +307,14 @@ namespace YouTube
             item.Status = DownloadStatus.Downloading;
             OnChanged(item);
 
+            // played or partly downloaded before: go on from there
+            var source = MediaSource.Acquire(item.Entry, null, true);
+            if (source != null)
+            {
+                Attach(item, source);
+                return;
+            }
+
             // the stream URL comes from the full video entry, feed entries only list the default stream
             var entry = item.Entry;
             Async.Run(
@@ -269,10 +326,7 @@ namespace YouTube
 
                     try
                     {
-                        item.Client = new WebClient();
-                        item.Client.DownloadProgressChanged += Client_DownloadProgressChanged;
-                        item.Client.DownloadFileCompleted += Client_DownloadFileCompleted;
-                        item.Client.DownloadFileAsync(new Uri(url), path + ".part", path);
+                        Attach(item, MediaSource.Acquire(item.Entry, url, true));
                     }
                     catch (Exception ex)
                     {
@@ -285,6 +339,65 @@ namespace YouTube
 
                     Fail(item, ex.Message);
                 });
+        }
+
+        private static void Attach(DownloadItem item, MediaSource source)
+        {
+            item.Source = source;
+            item.Progress = source.Percent;
+
+            source.AddFillAll();
+            source.Progress += Source_Progress;
+            source.Failed += Source_Failed;
+
+            // complete already (saved when renamed, see OnSaved)
+            if (source.FinalPath != null) OnSaved(source);
+        }
+
+        private static MediaSource Detach(DownloadItem item)
+        {
+            var source = item.Source;
+            item.Source = null;
+
+            source.Progress -= Source_Progress;
+            source.Failed -= Source_Failed;
+            source.RemoveFillAll();
+            return source;
+        }
+
+        private static DownloadItem FindBySource(MediaSource source)
+        {
+            foreach (var item in Items)
+            {
+                if (item.Source == source) return item;
+            }
+            return null;
+        }
+
+        private static void Source_Progress(object sender, EventArgs e)
+        {
+            var item = FindBySource((MediaSource)sender);
+            if (item == null) return;
+
+            // only report actual changes
+            var progress = item.Source.Percent;
+            if (progress == item.Progress) return;
+
+            item.Progress = progress;
+            OnChanged(item);
+        }
+
+        private static void Source_Failed(object sender, EventArgs e)
+        {
+            var source = (MediaSource)sender;
+            var item = FindBySource(source);
+            if (item == null) return;
+
+            var error = source.Cache.Error;
+
+            // what's downloaded stays, Retry goes on from there
+            Detach(item).Release();
+            Fail(item, error != null ? error.Message : "Download failed.");
         }
 
         // worker thread
@@ -308,59 +421,23 @@ namespace YouTube
             return url;
         }
 
-        private static void Client_DownloadProgressChanged(object sender, DownloadProgressChangedEventArgs e)
+        // a video is complete in the downloads folder: by a download, or saved by the player
+        private static void OnSaved(MediaSource source)
         {
-            var item = current;
-            if (item == null || item.Client != sender) return;
+            var item = Find(source.VideoId);
 
-            // only report actual changes, this event fires very often
-            if (e.ProgressPercentage == item.Progress) return;
-
-            item.Progress = e.ProgressPercentage;
-            OnChanged(item);
-        }
-
-        private static void Client_DownloadFileCompleted(object sender, AsyncCompletedEventArgs e)
-        {
-            var item = current;
-            if (item == null || item.Client != sender) return;
-
-            var path = (string)e.UserState;
-
-            item.Client.Dispose();
-            item.Client = null;
-
-            if (e.Cancelled || e.Error != null)
+            if (item != null)
             {
-                TryDelete(path + ".part");
-
-                if (e.Cancelled)
-                {
-                    item.Status = DownloadStatus.Cancelled;
-                    current = null;
-                    OnChanged(item);
-                    StartNext();
-                }
-                else
-                {
-                    Fail(item, e.Error.Message);
-                }
-
+                if (item.Source == source) Detach(item).Release();
+                Complete(item, source.FinalPath);
                 return;
             }
 
-            try
-            {
-                File.Move(path + ".part", path);
-            }
-            catch (Exception ex)
-            {
-                TryDelete(path + ".part");
-                Fail(item, ex.Message);
-                return;
-            }
+            var entry = source.Entry.Clone();
+            entry.LocalPath = source.FinalPath;
+            LocalFeed.Downloads.Add(entry);
 
-            Complete(item, path);
+            OnChanged(new DownloadItem { Entry = source.Entry, Status = DownloadStatus.Downloaded, Progress = 100 });
         }
 
         private static void Complete(DownloadItem item, string path)
@@ -372,7 +449,7 @@ namespace YouTube
             item.Status = DownloadStatus.Downloaded;
             item.Progress = 100;
             Items.Remove(item);
-            current = null;
+            if (current == item) current = null;
 
             OnChanged(item);
             StartNext();
@@ -382,7 +459,7 @@ namespace YouTube
         {
             item.Status = DownloadStatus.Error;
             item.Error = error;
-            current = null;
+            if (current == item) current = null;
 
             OnChanged(item);
             StartNext();
@@ -408,15 +485,6 @@ namespace YouTube
                     // thumbnails are optional
                 }
             });
-        }
-
-        private static void TryDelete(string path)
-        {
-            try
-            {
-                if (File.Exists(path)) File.Delete(path);
-            }
-            catch (Exception) { }
         }
 
         private static void OnChanged(DownloadItem item)
