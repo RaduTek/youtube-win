@@ -15,7 +15,7 @@
     <Style x:Key="ThumbButton" TargetType="Button">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Margin" Value="6,0" />
+        <Setter Property="Margin" Value="7.5,0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
