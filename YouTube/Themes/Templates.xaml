@@ -237,6 +237,155 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <!-- Playlist page: the List layout with the position of the video before the thumbnail, like the queue -->
+    <DataTemplate x:Key="BrowsePlaylistVideoTemplate" DataType="{x:Type v:VideoItem}">
+        <Grid MaxWidth="528" Margin="0,5,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="28" />
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="{Binding Number}" FontSize="18" FontWeight="Bold" Foreground="#888888"
+                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,22,0,0" />
+
+            <Grid x:Name="Thumb" Grid.Column="1" Width="120" Height="67" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
+                <c:Thumbnail VideoId="{Binding VideoId}" DecodeWidth="120" />
+                <Border Style="{StaticResource DurationBadge}">
+                    <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
+                </Border>
+                <c:ThumbnailOverlay x:Name="Overlay" Visibility="Collapsed">
+                    <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource BrowseThumbButtons}" />
+                </c:ThumbnailOverlay>
+            </Grid>
+
+            <StackPanel Grid.Column="2" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+                <Button Style="{StaticResource TitleLinkButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        FontSize="13" Margin="0,0,0,3" HorizontalAlignment="Left"
+                        Command="{x:Static v:VideoCommands.Play}" CommandParameter="{Binding}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                    <TextBlock Text="By " />
+                    <Button Style="{StaticResource LinkButton}" Content="{Binding Author}" MaxWidth="200"
+                            Command="{x:Static v:VideoCommands.OpenChannel}" CommandParameter="{Binding}"
+                            ToolTip="View more from this channel" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatsText}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Thumb" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- A clickable thumbnail (playlists): no look of its own -->
+    <Style x:Key="ThumbLinkButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <ContentPresenter />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Playlist thumbnail: the first video's picture, with the number of videos; opens the playlist -->
+    <DataTemplate x:Key="PlaylistThumb" DataType="{x:Type v:PlaylistItem}">
+        <Button Style="{StaticResource ThumbLinkButton}" Command="{x:Static v:VideoCommands.OpenPlaylist}"
+                CommandParameter="{Binding}" ToolTip="{Binding Title}">
+            <Grid x:Name="Thumb" Background="Black" ClipToBounds="True">
+                <c:Thumbnail Url="{Binding ThumbnailUrl}" DecodeWidth="320" />
+                <!-- band on the right, like the playlist thumbnails of the time -->
+                <Border Width="44" HorizontalAlignment="Right" Background="{StaticResource CoverShadeBrush}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Entry.CountHint}" FontSize="13" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding VideoCountUnit}" FontSize="9" Foreground="#CCCCCC" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <Rectangle x:Name="Shade" Fill="{StaticResource ThumbnailShadeBrush}" Visibility="Collapsed" />
+            </Grid>
+        </Button>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Thumb" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Shade" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Playlists: List (with the description), Tiles and Grid, like the videos -->
+    <DataTemplate x:Key="BrowseListPlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
+        <Grid MaxWidth="500" Margin="0,5,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ContentPresenter Width="120" Height="67" VerticalAlignment="Top"
+                              Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
+
+            <StackPanel Grid.Column="1" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+                <Button Style="{StaticResource TitleLinkButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        FontSize="13" Margin="0,0,0,3" HorizontalAlignment="Left"
+                        Command="{x:Static v:VideoCommands.OpenPlaylist}" CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           MaxHeight="28" Margin="0,0,0,3"
+                           Visibility="{Binding Description, Converter={StaticResource StringToVisibility}}" />
+                <TextBlock Text="{Binding VideoCountText}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BrowseTilePlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
+        <Grid Height="67" Margin="0,5,0,8" ClipToBounds="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ContentPresenter Width="120" Height="67" Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
+
+            <StackPanel Grid.Column="1" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+                <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        Margin="0,0,0,3" Command="{x:Static v:VideoCommands.OpenPlaylist}" CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding VideoCountText}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BrowseGridPlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
+        <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+            <ContentPresenter Height="112" Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
+            <StackPanel Height="51" Margin="0,5,0,0">
+                <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        Margin="0,0,0,3" Command="{x:Static v:VideoCommands.OpenPlaylist}" CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding VideoCountText}" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BrowsePlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
+        <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="ContentTemplate" Value="{StaticResource BrowseListPlaylistTemplate}" />
+                    <Style.Triggers>
+                        <Trigger Property="v:BrowseItemsPanel.Layout" Value="Tiles">
+                            <Setter Property="ContentTemplate" Value="{StaticResource BrowseTilePlaylistTemplate}" />
+                        </Trigger>
+                        <Trigger Property="v:BrowseItemsPanel.Layout" Value="Grid">
+                            <Setter Property="ContentTemplate" Value="{StaticResource BrowseGridPlaylistTemplate}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+    </DataTemplate>
+
     <!-- Picks the video template of the layout the list is in -->
     <DataTemplate x:Key="BrowseVideoTemplate" DataType="{x:Type v:VideoItem}">
         <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
@@ -249,6 +398,9 @@
                         </Trigger>
                         <Trigger Property="v:BrowseItemsPanel.Layout" Value="Grid">
                             <Setter Property="ContentTemplate" Value="{StaticResource BrowseGridVideoTemplate}" />
+                        </Trigger>
+                        <Trigger Property="v:BrowseItemsPanel.Layout" Value="Playlist">
+                            <Setter Property="ContentTemplate" Value="{StaticResource BrowsePlaylistVideoTemplate}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -445,10 +597,36 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- Rows that span the page: as wide as the list items in the List layouts, the whole row of cells otherwise -->
+    <Style x:Key="BrowseRow" TargetType="FrameworkElement">
+        <Setter Property="MaxWidth" Value="500" />
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Tiles">
+                <Setter Property="MaxWidth" Value="Infinity" />
+            </Trigger>
+            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Grid">
+                <Setter Property="MaxWidth" Value="Infinity" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="BrowseSectionTemplate" DataType="{x:Type v:BrowseSection}">
-        <Border MaxWidth="500" BorderBrush="{StaticResource SectionBorderBrush}" BorderThickness="0,0,0,1" Margin="0,10,0,6">
-            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" Margin="0,0,0,3" />
+        <Border Style="{StaticResource BrowseRow}" BorderBrush="{StaticResource SectionBorderBrush}" BorderThickness="0,0,0,1"
+                Margin="0,10,0,6">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding LinkText}"
+                        VerticalAlignment="Bottom" Margin="8,0,0,4"
+                        Command="{x:Static v:VideoCommands.OpenChannelTab}" CommandParameter="{Binding LinkTab}"
+                        Visibility="{Binding LinkText, Converter={StaticResource StringToVisibility}}" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" Margin="0,0,0,3" />
+            </DockPanel>
         </Border>
+    </DataTemplate>
+
+    <!-- Channel description on the Featured tab: up to five lines -->
+    <DataTemplate x:Key="BrowseTextTemplate" DataType="{x:Type v:BrowseText}">
+        <TextBlock Style="{StaticResource BrowseRow}" Text="{Binding Text}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                   MaxHeight="75" Margin="0,8,0,2" Foreground="{StaticResource TextMutedBrush}" ToolTip="{Binding Text}" />
     </DataTemplate>
 
     <DataTemplate x:Key="LoadMoreTemplate" DataType="{x:Type v:LoadMoreItem}">
@@ -467,6 +645,8 @@
         <t:TypeTemplate Type="{x:Type v:DownloadItemView}" Template="{StaticResource DownloadItemTemplate}" />
         <t:TypeTemplate Type="{x:Type v:BrowseHeader}" Template="{StaticResource BrowseHeaderTemplate}" />
         <t:TypeTemplate Type="{x:Type v:BrowseSection}" Template="{StaticResource BrowseSectionTemplate}" />
+        <t:TypeTemplate Type="{x:Type v:BrowseText}" Template="{StaticResource BrowseTextTemplate}" />
+        <t:TypeTemplate Type="{x:Type v:PlaylistItem}" Template="{StaticResource BrowsePlaylistTemplate}" />
         <t:TypeTemplate Type="{x:Type v:LoadMoreItem}" Template="{StaticResource LoadMoreTemplate}" />
     </t:TypeTemplateSelector>
 </ResourceDictionary>

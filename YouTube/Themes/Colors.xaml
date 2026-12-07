@@ -126,6 +126,10 @@
     <SolidColorBrush x:Key="SectionBorderBrush" Color="#DDDDDD" />
     <SolidColorBrush x:Key="DownloadItemBorderBrush" Color="#E2E2E2" />
     <SolidColorBrush x:Key="ErrorTextBrush" Color="#BB0000" />
+    <LinearGradientBrush x:Key="ChannelHeaderBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#F1F1F1" Offset="1" />
+    </LinearGradientBrush>
 
     <!-- Dark tab strips (video details and sidebar) -->
     <LinearGradientBrush x:Key="TabStripBrush" StartPoint="0,0" EndPoint="0,1">

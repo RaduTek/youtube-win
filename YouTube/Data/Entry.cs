@@ -37,6 +37,21 @@ namespace YouTube.Data
         [XmlElement("statistics", Namespace = Xmlns.YouTube)]
         public YtStatistics Statistics { get; set; }
 
+        // Channel avatar, on user profile entries
+        [XmlElement("thumbnail", Namespace = Xmlns.Media)]
+        public MediaThumbnail Thumbnail { get; set; }
+
+        // On playlist entries (a channel's playlists, saved playlists)
+        [XmlElement("playlistId", Namespace = Xmlns.YouTube)]
+        public string PlaylistId { get; set; }
+
+        // Number of videos, on playlist entries
+        [XmlElement("countHint", Namespace = Xmlns.YouTube)]
+        public int CountHint { get; set; }
+
+        [XmlIgnore]
+        public bool CountHintSpecified { get; set; }
+
         // Date the entry was added to a local feed (watched / favorited / downloaded)
         [XmlElement("added", Namespace = Xmlns.Local)]
         public DateTime Added { get; set; }
@@ -100,5 +115,12 @@ namespace YouTube.Data
 
         [XmlAttribute("viewCount")]
         public double ViewCount { get; set; }
+
+        // on user profile entries
+        [XmlAttribute("subscriberCount")]
+        public double SubscriberCount { get; set; }
+
+        [XmlIgnore]
+        public bool SubscriberCountSpecified { get; set; }
     }
 }

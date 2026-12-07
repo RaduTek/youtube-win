@@ -10,7 +10,8 @@ using System.Windows.Threading;
 namespace YouTube
 {
     /// <summary>
-    /// Loads video thumbnails in the background, a few at a time, and keeps the most recent ones in memory.
+    /// Loads video thumbnails (and other images by URL: channel avatars, playlist thumbnails) in the background,
+    /// a few at a time, and keeps the most recent ones in memory.
     /// Uses the locally cached copies of downloaded videos when there are any.
     /// Only meant to be used from the UI thread.
     /// </summary>
@@ -23,6 +24,7 @@ namespace YouTube
         {
             public string Key;
             public string VideoId;
+            public string Url; // instead of a video id
             public bool HighQuality;
             public int DecodeWidth;
             public List<Action<ImageSource>> Callbacks = new List<Action<ImageSource>>();
@@ -47,8 +49,12 @@ namespace YouTube
                 return;
             }
 
-            var key = videoId + (hq ? "_hq" : "") + "_" + decodeWidth;
+            Load(videoId + (hq ? "_hq" : "") + "_" + decodeWidth, callback,
+                () => new Request { VideoId = videoId, HighQuality = hq, DecodeWidth = decodeWidth });
+        }
 
+        private static void Load(string key, Action<ImageSource> callback, Func<Request> createRequest)
+        {
             ImageSource image;
             if (cache.TryGetValue(key, out image))
             {
@@ -70,12 +76,28 @@ namespace YouTube
                 return;
             }
 
-            request = new Request { Key = key, VideoId = videoId, HighQuality = hq, DecodeWidth = decodeWidth };
+            request = createRequest();
+            request.Key = key;
             request.Callbacks.Add(callback);
             pending[key] = request;
             waiting.AddFirst(request);
 
             StartNext();
+        }
+
+        /// <summary>
+        /// Gets an image by its URL, like Load
+        /// </summary>
+        public static void LoadUrl(string url, int decodeWidth, Action<ImageSource> callback)
+        {
+            if (string.IsNullOrEmpty(url))
+            {
+                callback(null);
+                return;
+            }
+
+            Load("url:" + url + "_" + decodeWidth, callback,
+                () => new Request { VideoId = null, Url = url, DecodeWidth = decodeWidth });
         }
 
         private static void StartNext()
@@ -126,9 +148,9 @@ namespace YouTube
             try
             {
                 byte[] data;
-                var cachePath = Utils.GetThumbnailCachePath(request.VideoId, request.HighQuality);
+                var cachePath = request.Url == null ? Utils.GetThumbnailCachePath(request.VideoId, request.HighQuality) : null;
 
-                if (File.Exists(cachePath))
+                if (cachePath != null && File.Exists(cachePath))
                 {
                     data = File.ReadAllBytes(cachePath);
                 }
@@ -136,7 +158,7 @@ namespace YouTube
                 {
                     using (var client = new WebClient())
                     {
-                        data = client.DownloadData(Utils.GetThumbnailWebUrl(request.VideoId, request.HighQuality));
+                        data = client.DownloadData(request.Url ?? Utils.GetThumbnailWebUrl(request.VideoId, request.HighQuality));
                     }
                 }
 

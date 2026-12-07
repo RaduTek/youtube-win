@@ -411,6 +411,45 @@
         </Setter>
     </Style>
 
+    <!-- Joined buttons with text (channel tabs: Featured, Videos, Playlists) -->
+    <Style x:Key="TextSegmentButton" TargetType="c:SegmentButton">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinWidth" Value="84" /> <!-- wide enough that the bold checked text doesn't change it -->
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="#444444" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:SegmentButton">
+                    <Border x:Name="Bd" Background="{StaticResource ActionButtonBrush}"
+                            BorderBrush="{StaticResource ActionButtonBorderBrush}" BorderThickness="1"
+                            CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ActionButtonHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ActionButtonHoverBorderBrush}" />
+                            <Setter Property="Foreground" Value="Black" />
+                            <Setter Property="Panel.ZIndex" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ActionButtonHoverBorderBrush}" />
+                            <Setter Property="Foreground" Value="Black" />
+                            <Setter Property="FontWeight" Value="Bold" />
+                            <Setter Property="Panel.ZIndex" Value="2" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Browse layout icons (14 x 14): rows with a thumbnail, two columns of tiles, a grid -->
     <Geometry x:Key="LayoutListIcon">M0,1 h4 v3 h-4 Z M6,1 h8 v3 h-8 Z M0,6 h4 v3 h-4 Z M6,6 h8 v3 h-8 Z M0,11 h4 v3 h-4 Z M6,11 h8 v3 h-8 Z</Geometry>
     <Geometry x:Key="LayoutTilesIcon">M0,1 h6 v5 h-6 Z M8,1 h6 v5 h-6 Z M0,8 h6 v5 h-6 Z M8,8 h6 v5 h-6 Z</Geometry>

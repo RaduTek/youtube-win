@@ -19,6 +19,9 @@ namespace YouTube
         // Channels rather than videos: one entry per channel, keyed by the channel id in the media group video id
         public static readonly LocalFeed Subscriptions = new LocalFeed("subscriptions", "Subscriptions", 0);
 
+        // Saved playlists, listed in the guide: one entry per playlist, keyed by the playlist id in the media group video id
+        public static readonly LocalFeed Playlists = new LocalFeed("playlists", "Playlists", 0);
+
         public static string DataFolder
         {
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "YouTube"); }

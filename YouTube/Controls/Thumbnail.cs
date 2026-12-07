@@ -15,6 +15,11 @@ namespace YouTube.Controls
             DependencyProperty.Register("VideoId", typeof(string), typeof(Thumbnail),
                 new PropertyMetadata(null, OnSourceChanged));
 
+        // an image URL instead of a video id (channel avatars, playlist thumbnails)
+        public static readonly DependencyProperty UrlProperty =
+            DependencyProperty.Register("Url", typeof(string), typeof(Thumbnail),
+                new PropertyMetadata(null, OnSourceChanged));
+
         public static readonly DependencyProperty HighQualityProperty =
             DependencyProperty.Register("HighQuality", typeof(bool), typeof(Thumbnail),
                 new PropertyMetadata(false, OnSourceChanged));
@@ -27,6 +32,12 @@ namespace YouTube.Controls
         {
             get { return (string)GetValue(VideoIdProperty); }
             set { SetValue(VideoIdProperty, value); }
+        }
+
+        public string Url
+        {
+            get { return (string)GetValue(UrlProperty); }
+            set { SetValue(UrlProperty, value); }
         }
 
         public bool HighQuality
@@ -132,6 +143,18 @@ namespace YouTube.Controls
             var videoId = VideoId;
             var hq = HighQuality;
             var width = DecodeWidth;
+            var url = Url;
+
+            if (!string.IsNullOrEmpty(url))
+            {
+                ThumbnailLoader.LoadUrl(url, width, delegate(ImageSource image)
+                {
+                    if (Url != url || DecodeWidth != width) return;
+
+                    Source = image ?? Themes.Icons.Get("nothumb");
+                });
+                return;
+            }
 
             if (string.IsNullOrEmpty(videoId)) return;
 

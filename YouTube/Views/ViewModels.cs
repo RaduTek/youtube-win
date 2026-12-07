@@ -18,6 +18,10 @@ namespace YouTube.Views
         public static readonly RoutedUICommand LoadMore = new RoutedUICommand("Load More", "LoadMore", typeof(VideoCommands));
         public static readonly RoutedUICommand Retry = new RoutedUICommand("Retry", "Retry", typeof(VideoCommands));
 
+        // browse page: the parameter is a PlaylistItem / the name of a channel tab (ChannelTab)
+        public static readonly RoutedUICommand OpenPlaylist = new RoutedUICommand("Open Playlist", "OpenPlaylist", typeof(VideoCommands));
+        public static readonly RoutedUICommand OpenChannelTab = new RoutedUICommand("Open Channel Tab", "OpenChannelTab", typeof(VideoCommands));
+
         public static readonly RoutedUICommand DownloadCancel = new RoutedUICommand("Cancel", "DownloadCancel", typeof(VideoCommands));
         public static readonly RoutedUICommand DownloadRetry = new RoutedUICommand("Retry", "DownloadRetry", typeof(VideoCommands));
         public static readonly RoutedUICommand DownloadDismiss = new RoutedUICommand("Remove", "DownloadDismiss", typeof(VideoCommands));
@@ -226,11 +230,77 @@ namespace YouTube.Views
     }
 
     /// <summary>
-    /// Section title in a browse page (Downloads: In Progress / Downloaded)
+    /// Section title in a browse page (Downloads: In Progress / Downloaded; channel Featured: Recent uploads /
+    /// Playlists), optionally with a link on the right that opens a channel tab
     /// </summary>
     public class BrowseSection
     {
         public string Title { get; set; }
+
+        public string LinkText { get; set; }
+
+        public string LinkTab { get; set; } // ChannelTab name, the parameter of OpenChannelTab
+    }
+
+    /// <summary>
+    /// A paragraph of text in a browse page (channel description)
+    /// </summary>
+    public class BrowseText
+    {
+        public string Text { get; set; }
+    }
+
+    /// <summary>
+    /// A playlist in a browse page (a channel's playlists)
+    /// </summary>
+    public class PlaylistItem
+    {
+        public PlaylistItem(Entry entry)
+        {
+            Entry = entry;
+        }
+
+        public Entry Entry { get; private set; }
+
+        public string PlaylistId
+        {
+            get { return Entry.PlaylistId; }
+        }
+
+        public string Title
+        {
+            get { return Entry.Title; }
+        }
+
+        public string Description
+        {
+            get { return (Entry.Content ?? "").Replace("\r", " ").Replace("\n", " "); }
+        }
+
+        public string ThumbnailUrl
+        {
+            get
+            {
+                var thumbnails = Entry.Media != null ? Entry.Media.Thumbnails : null;
+                return thumbnails != null && thumbnails.Length > 0 ? thumbnails[0].Url : null;
+            }
+        }
+
+        public string VideoCountText
+        {
+            get { return FormatVideoCount(Entry.CountHint); }
+        }
+
+        // under the number on the thumbnail
+        public string VideoCountUnit
+        {
+            get { return Entry.CountHint == 1 ? "video" : "videos"; }
+        }
+
+        public static string FormatVideoCount(int count)
+        {
+            return count == 1 ? "1 video" : count.ToString("N0") + " videos";
+        }
     }
 
     /// <summary>

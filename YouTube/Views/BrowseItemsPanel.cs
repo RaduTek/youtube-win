@@ -11,7 +11,8 @@ namespace YouTube.Views
     {
         List, // a column of rows: thumbnail, title, description, info
         Tiles, // 2 - 3 columns of rows: thumbnail, title on two lines, info
-        Grid // 3 - 5 columns: large thumbnail, title and info below
+        Grid, // 3 - 5 columns: large thumbnail, title and info below
+        Playlist // the videos of a playlist: List, with the position before the thumbnail (not selectable)
     }
 
     /// <summary>
@@ -48,6 +49,16 @@ namespace YouTube.Views
         private const double GridWidth = 200;
         private const int GridMaxColumns = 5;
 
+        // List and Playlist: one item per row, as wide as the panel
+        private bool IsStacked
+        {
+            get
+            {
+                var layout = GetLayout(this);
+                return layout == BrowseLayout.List || layout == BrowseLayout.Playlist;
+            }
+        }
+
         private struct Columns
         {
             public int Count;
@@ -71,17 +82,17 @@ namespace YouTube.Views
         private static bool IsCell(UIElement child)
         {
             var presenter = child as ContentPresenter;
-            if (presenter != null) return presenter.Content is VideoItem;
+            if (presenter != null) return presenter.Content is VideoItem || presenter.Content is PlaylistItem;
 
             var element = child as FrameworkElement;
-            return element != null && element.DataContext is VideoItem;
+            return element != null && (element.DataContext is VideoItem || element.DataContext is PlaylistItem);
         }
 
         protected override Size MeasureOverride(Size availableSize)
         {
             var width = double.IsInfinity(availableSize.Width) ? 640 : availableSize.Width;
 
-            if (GetLayout(this) == BrowseLayout.List)
+            if (IsStacked)
             {
                 double height = 0, desiredWidth = 0;
                 foreach (UIElement child in InternalChildren)
@@ -103,7 +114,7 @@ namespace YouTube.Views
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            if (GetLayout(this) == BrowseLayout.List)
+            if (IsStacked)
             {
                 double y = 0;
                 foreach (UIElement child in InternalChildren)

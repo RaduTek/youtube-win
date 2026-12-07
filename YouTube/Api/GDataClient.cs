@@ -110,6 +110,32 @@ namespace YouTube.Api
             return BuildUrl("feeds/api/users/" + Uri.EscapeDataString(user) + "/uploads");
         }
 
+        /// <summary>
+        /// Profile entry of a channel: title, avatar, subscriber count, description
+        /// </summary>
+        public static string UserProfileUrl(string user)
+        {
+            return BuildUrl("feeds/api/users/" + Uri.EscapeDataString(user));
+        }
+
+        /// <summary>
+        /// Uploads of a channel, newest first; maxResults 0 = the server's default page size
+        /// </summary>
+        public static string UserUploadsUrl(string user, int maxResults)
+        {
+            return BuildUrl("feeds/api/users/" + Uri.EscapeDataString(user) + "/uploads",
+                "max-results", maxResults > 0 ? maxResults.ToString() : null);
+        }
+
+        /// <summary>
+        /// Playlists of a channel (playlist entries, not videos); maxResults 0 = the server's default page size
+        /// </summary>
+        public static string UserPlaylistsUrl(string user, int maxResults)
+        {
+            return BuildUrl("feeds/api/users/" + Uri.EscapeDataString(user) + "/playlists",
+                "max-results", maxResults > 0 ? maxResults.ToString() : null);
+        }
+
         public static string PlaylistUrl(string playlistId)
         {
             return BuildUrl("feeds/api/playlists/" + Uri.EscapeDataString(playlistId));
