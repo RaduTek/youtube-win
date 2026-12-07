@@ -158,6 +158,10 @@
     <Compile Include="Player\NativeMethods.cs" />
     <Compile Include="Player\OverlayWindow.cs" />
     <Compile Include="Player\PlayerController.cs" />
+    <Compile Include="Player\IPlaybackEngine.cs" />
+    <Compile Include="Player\MediaFoundation\CacheByteStream.cs" />
+    <Compile Include="Player\MediaFoundation\MfInterop.cs" />
+    <Compile Include="Player\MediaFoundation\MfPlayer.cs" />
     <Compile Include="Player\PlayerHostForm.cs">
       <SubType>Form</SubType>
     </Compile>

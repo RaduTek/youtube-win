@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows.Threading;
 using YouTube.Data;
 using YouTube.Player.DirectShow;
+using YouTube.Player.MediaFoundation;
 using YouTube.Streaming;
 
 namespace YouTube.Player
@@ -37,9 +38,9 @@ namespace YouTube.Player
 
     /// <summary>
     /// Playback of a video: it's downloaded into a MediaSource (cache file) with HTTP range requests,
-    /// and played by a DirectShow graph from there. Handles the play state, buffering (the graph is paused
-    /// while the data at the play position isn't downloaded), seeking, volume, and the fallback between
-    /// stream URLs (the next one is tried when one can't be played).
+    /// and played from there by an IPlaybackEngine (Media Foundation, or DirectShow). Handles the play state,
+    /// buffering (paused while the data at the play position isn't downloaded), seeking, volume, and the
+    /// fallback between stream URLs (the next one is tried when one can't be played).
     ///
     /// When saving, the file is kept: once complete it's in the downloads folder, and if the video is left
     /// before that, the rest is downloaded by the DownloadManager.
@@ -70,7 +71,7 @@ namespace YouTube.Player
 
         private MediaSource source;
         private Mp4Demuxer demuxer;
-        private GraphPlayer graph;
+        private IPlaybackEngine graph;
 
         private int volume = 100;
         private bool mute;
@@ -85,7 +86,7 @@ namespace YouTube.Player
 
             host.Clicked += delegate { if (Clicked != null) Clicked(this, EventArgs.Empty); };
             host.DoubleClicked += delegate { if (DoubleClicked != null) DoubleClicked(this, EventArgs.Empty); };
-            host.GraphNotify += delegate { OnGraphEvents(); };
+            host.GraphNotify += delegate { if (graph != null) graph.HandleNotify(); };
 
             timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += delegate
@@ -169,7 +170,7 @@ namespace YouTube.Player
         /// </summary>
         public string GraphDescription
         {
-            get { return graph != null ? string.Join(", ", graph.GetFilterNames().ToArray()) : null; }
+            get { return graph != null ? graph.Description : null; }
         }
 
         public double Position
@@ -498,34 +499,97 @@ namespace YouTube.Player
             });
         }
 
+        /// <summary>
+        /// Media Foundation plays the videos where it's available (Windows 7 and later), DirectShow elsewhere,
+        /// or when Media Foundation fails. The YOUTUBE_PLAYER=directshow environment variable always uses DirectShow.
+        /// </summary>
+        private static bool UseMediaFoundation
+        {
+            get
+            {
+                var setting = Environment.GetEnvironmentVariable("YOUTUBE_PLAYER");
+                if (setting != null && setting.Equals("directshow", StringComparison.OrdinalIgnoreCase)) return false;
+                return MfPlayer.IsAvailable;
+            }
+        }
+
         private void OnDemuxed(int id, Mp4Demuxer result)
         {
             demuxer = result;
 
-            try
+            // setting up the decoders can take seconds (hardware decoding): it runs in the background
+            if (UseMediaFoundation)
             {
-                graph = GraphPlayer.Build(result, source.Cache, host.Handle, PlayerHostForm.GraphNotifyMessage);
-            }
-            catch (Exception ex)
-            {
-                OnOpenFailed(id, ex);
-                return;
-            }
+                MfPlayer.BeginBuild(source.Cache, host.Handle, dispatcher, (built, error) =>
+                {
+                    if (id != attempt)
+                    {
+                        if (built != null) built.Dispose();
+                        return;
+                    }
 
+                    if (error != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine("Media Foundation can't play it, trying DirectShow: " + error);
+                        BuildGraph(id, result);
+                    }
+                    else
+                    {
+                        OnGraphBuilt(built);
+                    }
+                });
+            }
+            else
+            {
+                BuildGraph(id, result);
+            }
+        }
+
+        private void BuildGraph(int id, Mp4Demuxer result)
+        {
+            GraphPlayer.BeginBuild(result, source.Cache, host.Handle, PlayerHostForm.GraphNotifyMessage, dispatcher,
+                (built, error) =>
+                {
+                    if (id != attempt)
+                    {
+                        // closed, or another video opened meanwhile
+                        if (built != null) built.Dispose();
+                        return;
+                    }
+
+                    if (error != null)
+                        OnOpenFailed(id, error);
+                    else
+                        OnGraphBuilt(built);
+                });
+        }
+
+        private void OnGraphBuilt(IPlaybackEngine built)
+        {
+            graph = built;
+
+            // the events can come from any thread
             var current = graph;
-            graph.Source.Starving += delegate
+            graph.Starving += delegate
             {
                 dispatcher.BeginInvoke(DispatcherPriority.Normal, (Action)delegate
                 {
                     if (graph == current) CheckBuffering();
                 });
             };
-            graph.Source.StreamError += (s, e) =>
+            graph.Error += (s, e) =>
             {
                 var error = e.GetException();
                 dispatcher.BeginInvoke(DispatcherPriority.Normal, (Action)delegate
                 {
                     if (graph == current) OnPlaybackError(error);
+                });
+            };
+            graph.Ended += delegate
+            {
+                dispatcher.BeginInvoke(DispatcherPriority.Normal, (Action)delegate
+                {
+                    if (graph == current) OnEnded();
                 });
             };
 
@@ -637,37 +701,35 @@ namespace YouTube.Player
             }
         }
 
+        // the downloaded ranges the engine can use: if it reads in blocks, whole blocks followed by another
+        // (playback stalled at the end of the last block but one of a range, until the next was read)
+        private RangeSet UsableRanges()
+        {
+            var cache = source.Cache;
+            var downloaded = cache.GetRanges();
+            var block = graph.ReadBlockSize;
+            if (block <= 1) return downloaded;
+
+            var usable = new RangeSet();
+            foreach (var range in downloaded.ToList())
+            {
+                var start = (range.Start + block - 1) / block * block;
+                var end = range.End >= cache.Length ? range.End : range.End / block * block - block;
+                if (start < end) usable.Add(start, end);
+            }
+            return usable;
+        }
+
         private bool HasDataAhead(long ahead)
         {
             if (source.IsComplete) return true;
 
             var position = graph.Position;
             var end = Math.Min(position + ahead, demuxer.Duration);
-            return demuxer.IsAvailable(source.Cache.GetRanges(), position, end);
+            return demuxer.IsAvailable(UsableRanges(), position, end);
         }
 
         #endregion
-
-        private void OnGraphEvents()
-        {
-            if (graph == null) return;
-
-            foreach (var code in graph.GetEvents())
-            {
-                switch (code)
-                {
-                    case EventCode.Complete:
-                        OnEnded();
-                        break;
-
-                    case EventCode.ErrorAbort:
-                    case EventCode.ErrorAbortEx:
-                    case EventCode.UserAbort:
-                        OnPlaybackError(new InvalidOperationException("Playback stopped (event " + code + ")."));
-                        return;
-                }
-            }
-        }
 
         private void OnEnded()
         {

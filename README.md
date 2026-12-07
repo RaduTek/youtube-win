@@ -38,11 +38,11 @@ New in version 2.0: Browse and watch videos directly in the application, without
 
 ### Compatibility
 
-Videos are downloaded and read by the app itself, then decoded and shown through DirectShow, using the decoders installed in Windows (with hardware acceleration where the decoder supports it). Windows Media Player is not needed.
+Videos are downloaded and read by the app itself, then decoded and shown with the decoders included in Windows (with hardware acceleration where the decoder supports it): through Media Foundation on Windows 7 and later, and through DirectShow on older versions (or if Media Foundation can't play a video). Windows Media Player is not needed.
 
 - **Windows XP and Vista**: A DirectShow decoder for H.264 and AAC is necessary, for example from K-Lite Codec Pack. No MP4 splitter is needed.
 
-- **Windows 7 and later**: All necessary decoders are already included with Windows.
+- **Windows 7 and later**: All necessary decoders are already included with Windows (on N editions, the Media Feature Pack is needed).
 
 ### Tests
 

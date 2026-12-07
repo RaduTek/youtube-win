@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using System.Threading;
+using System.Windows.Threading;
 using YouTube.Streaming;
 
 namespace YouTube.Player.DirectShow
@@ -13,9 +15,11 @@ namespace YouTube.Player.DirectShow
     /// a windowless video renderer drawing into the host window (EVR, VMR-9, or the default renderer
     /// as a child window), and the DirectSound renderer.
     ///
-    /// Created and used on the UI thread only.
+    /// Used on the UI thread, except for connecting the pins to the EVR and the audio renderer: that runs
+    /// on a background thread (through raw pointers), because setting up hardware decoding takes seconds
+    /// on some systems (9-11 s on an Atom Z3735G with Windows 8), which froze the window.
     /// </summary>
-    internal class GraphPlayer : IDisposable
+    internal class GraphPlayer : IPlaybackEngine
     {
         private const int WS_CHILD = 0x40000000;
         private const int WS_CLIPSIBLINGS = 0x04000000;
@@ -23,6 +27,7 @@ namespace YouTube.Player.DirectShow
 
         private object graphObject;
         private IFilterGraph2 graph;
+        private IntPtr graphPointer; // IFilterGraph2, for the background thread
         private IMediaControl control;
         private IMediaEventEx events;
         private IMediaSeeking seeking;
@@ -33,20 +38,40 @@ namespace YouTube.Player.DirectShow
 
         private IntPtr videoRenderer, audioRenderer;
         private IMFVideoDisplayControl evr;
+        private IntPtr evrDisplay;   // set up on the background thread, wrapped as evr on the UI thread
         private IVMRWindowlessControl9 vmr;
         private IVideoWindow videoWindow;
 
         private readonly IntPtr hwnd;
         private int rotCookie;
 
+        // the position is read on a thread of its own: the graph's GetCurrentPosition waits while the graph
+        // is changing state (until the renderers get their first frames when starting or after a seek),
+        // which froze the whole window for seconds when called from the UI thread
+        private Thread positionThread;
+        private volatile bool closing;
+        private long position;      // last known position (100 ns), read with Interlocked
+        private int seekCount;      // positions read before the last seek are stale
+
         private GraphPlayer(IntPtr hwnd)
         {
             this.hwnd = hwnd;
         }
 
-        public Mp4SourceFilter Source
+        public event EventHandler Starving;
+
+        public event EventHandler Ended;
+
+        public int ReadBlockSize
         {
-            get { return source; }
+            get { return 1; }
+        }
+
+        public event EventHandler<ErrorEventArgs> Error;
+
+        public string Description
+        {
+            get { return "DirectShow: " + string.Join(", ", GetFilterNames().ToArray()); }
         }
 
         public bool HasAudio { get; private set; }
@@ -61,35 +86,82 @@ namespace YouTube.Player.DirectShow
         public int VideoHeight { get; private set; }
 
         /// <summary>
-        /// Builds the graph. Graph events are posted to hwnd as notifyMessage.
+        /// Builds the graph, partly on a background thread. Called on the UI thread; done is called on it
+        /// with the player, or with the error. Graph events are posted to hwnd as notifyMessage.
         /// </summary>
-        public static GraphPlayer Build(Mp4Demuxer demuxer, MediaCache cache, IntPtr hwnd, int notifyMessage)
+        public static void BeginBuild(Mp4Demuxer demuxer, MediaCache cache, IntPtr hwnd, int notifyMessage,
+            Dispatcher dispatcher, Action<GraphPlayer, Exception> done)
         {
             var player = new GraphPlayer(hwnd);
 
             try
             {
-                player.BuildGraph(demuxer, cache, notifyMessage);
-                return player;
+                player.CreateGraph(demuxer, cache);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 player.Dispose();
-                throw;
+                done(null, ex);
+                return;
             }
+
+            var thread = new Thread(delegate()
+            {
+                Exception error = null;
+                try
+                {
+                    player.ConnectInBackground();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+
+                dispatcher.BeginInvoke(DispatcherPriority.Normal, (Action)delegate
+                {
+                    if (error == null)
+                    {
+                        try { player.FinishBuild(notifyMessage); }
+                        catch (Exception ex) { error = ex; }
+                    }
+
+                    if (error != null)
+                    {
+                        player.Dispose();
+                        done(null, error);
+                    }
+                    else
+                    {
+                        done(player, null);
+                    }
+                });
+            });
+            thread.Name = "Graph build";
+            thread.IsBackground = true;
+            thread.SetApartmentState(ApartmentState.MTA);
+            thread.Start();
         }
 
-        private void BuildGraph(Mp4Demuxer demuxer, MediaCache cache, int notifyMessage)
+        // UI thread: the graph and the source filter
+        private void CreateGraph(Mp4Demuxer demuxer, MediaCache cache)
         {
             graphObject = Activator.CreateInstance(Type.GetTypeFromCLSID(Clsid.FilterGraph));
             graph = (IFilterGraph2)graphObject;
             control = (IMediaControl)graphObject;
             events = (IMediaEventEx)graphObject;
             seeking = (IMediaSeeking)graphObject;
+            StartPositionThread();
 
             source = new Mp4SourceFilter(demuxer, cache);
+            source.Starving += delegate { if (Starving != null) Starving(this, EventArgs.Empty); };
+            source.StreamError += (s, e) => { if (Error != null) Error(this, e); };
             sourceFilter = Marshal.GetComInterfaceForObject(source, typeof(IBaseFilter));
             Check(graph.AddFilter(sourceFilter, "MP4 Source"), "add the source filter");
+
+            var unknown = Marshal.GetIUnknownForObject(graphObject);
+            graphPointer = Native.QueryInterface(unknown, Iid.IFilterGraph2);
+            Marshal.Release(unknown);
+            if (graphPointer == IntPtr.Zero) throw new InvalidOperationException("The filter graph doesn't support IFilterGraph2.");
 
             if (demuxer.Video != null)
             {
@@ -98,13 +170,129 @@ namespace YouTube.Player.DirectShow
             }
 
             AddPreferredFilters();
+        }
+
+        // background thread: only raw pointers here (the RCWs belong to the UI thread). The graph manager,
+        // the renderers and the decoders are free-threaded, and the source filter's pins are managed (agile).
+        private void ConnectInBackground()
+        {
+            foreach (var pin in source.Pins)
+            {
+                var pinPointer = Marshal.GetComInterfaceForObject(pin, typeof(IPin));
+                try
+                {
+                    if (pin.Track.Kind == TrackKind.Video)
+                    {
+                        // Vista and later: EVR (hardware acceleration through DXVA2). XP: VMR-9, on the UI thread
+                        if (Environment.OSVersion.Version.Major >= 6)
+                        {
+                            TryEvr(pinPointer);
+                        }
+                    }
+                    else
+                    {
+                        HasAudio = TryAudio(pinPointer);
+                    }
+                }
+                finally
+                {
+                    Marshal.Release(pinPointer);
+                }
+            }
+        }
+
+        private bool TryEvr(IntPtr pin)
+        {
+            var renderer = Native.CreateInstance(Clsid.EnhancedVideoRenderer, Iid.IBaseFilter);
+            if (renderer == IntPtr.Zero) return false;
+
+            if (Native.GraphAddFilter(graphPointer, renderer, "EVR") < 0)
+            {
+                Native.Release(ref renderer);
+                return false;
+            }
+
+            bool configured;
+            configured = ConfigureEvr(renderer);
+
+            int hr = -1;
+            if (configured)
+            {
+                hr = Native.GraphRenderEx(graphPointer, pin, RenderExFlags.RenderToExistingRenderers);
+            }
+
+            if (configured && hr >= 0)
+            {
+                videoRenderer = renderer;
+                VideoRendererName = "EVR";
+                return true;
+            }
+
+            // the decoders the attempt left behind are removed on the UI thread
+            Native.Release(ref evrDisplay);
+            Native.GraphRemoveFilter(graphPointer, renderer);
+            Native.Release(ref renderer);
+            return false;
+        }
+
+        // windowless, drawing into the host window, keeping the aspect ratio
+        private bool ConfigureEvr(IntPtr renderer)
+        {
+            var getService = Native.QueryInterface(renderer, Iid.IMFGetService);
+            if (getService == IntPtr.Zero) return false;
+
+            try
+            {
+                IntPtr display;
+                if (Native.GetService(getService, Iid.MR_VIDEO_RENDER_SERVICE, Iid.IMFVideoDisplayControl, out display) < 0
+                    || display == IntPtr.Zero)
+                    return false;
+
+                evrDisplay = display;
+                return Native.DisplaySetVideoWindow(display, hwnd) >= 0
+                    && Native.DisplaySetAspectRatioMode(display, Evr.AspectRatioPreservePicture) >= 0
+                    && Native.DisplaySetBorderColor(display, 0) >= 0;
+            }
+            finally
+            {
+                Native.Release(ref getService);
+            }
+        }
+
+        private bool TryAudio(IntPtr pin)
+        {
+            audioRenderer = Native.CreateInstance(Clsid.DSoundRender, Iid.IBaseFilter);
+            if (audioRenderer != IntPtr.Zero && Native.GraphAddFilter(graphPointer, audioRenderer, "Audio Renderer") >= 0)
+            {
+                if (Native.GraphRenderEx(graphPointer, pin, RenderExFlags.RenderToExistingRenderers) >= 0)
+                    return true;
+
+                Native.GraphRemoveFilter(graphPointer, audioRenderer);
+            }
+
+            Native.Release(ref audioRenderer);
+
+            // no sound device, or no decoder: play without sound
+            Debug.WriteLine("Audio can't be rendered");
+            return false;
+        }
+
+        // UI thread: the EVR interface, or the other renderers if the EVR wasn't used
+        private void FinishBuild(int notifyMessage)
+        {
+            if (evrDisplay != IntPtr.Zero)
+            {
+                evr = (IMFVideoDisplayControl)Marshal.GetObjectForIUnknown(evrDisplay);
+                Native.Release(ref evrDisplay);
+            }
 
             foreach (var pin in source.Pins)
             {
-                if (pin.Track.Kind == TrackKind.Video)
+                if (pin.Track.Kind == TrackKind.Video && videoRenderer == IntPtr.Zero)
+                {
+                    RemoveUnconnectedFilters();
                     RenderVideo(pin);
-                else
-                    HasAudio = RenderAudio(pin);
+                }
             }
 
             RemoveUnconnectedFilters();
@@ -144,10 +332,7 @@ namespace YouTube.Player.DirectShow
 
             try
             {
-                // Vista and later: EVR (hardware acceleration through DXVA2)
-                if (Environment.OSVersion.Version.Major >= 6 && TryRenderWith(pinPointer, Clsid.EnhancedVideoRenderer, "EVR", ConfigureEvr))
-                    return;
-
+                // (the EVR was tried in the background)
                 // XP: VMR-9 (DXVA1 with decoders that support it)
                 if (TryRenderWith(pinPointer, Clsid.VideoMixingRenderer9, "VMR-9", ConfigureVmr))
                     return;
@@ -187,7 +372,16 @@ namespace YouTube.Player.DirectShow
                 return false;
             }
 
-            if (configure(renderer) && graph.RenderEx(pin, RenderExFlags.RenderToExistingRenderers, IntPtr.Zero) >= 0)
+            bool configured;
+            configured = configure(renderer);
+
+            int hr = -1;
+            if (configured)
+            {
+                hr = graph.RenderEx(pin, RenderExFlags.RenderToExistingRenderers, IntPtr.Zero);
+            }
+
+            if (configured && hr >= 0)
             {
                 videoRenderer = renderer;
                 VideoRendererName = name;
@@ -200,41 +394,6 @@ namespace YouTube.Player.DirectShow
             Marshal.Release(renderer);
             RemoveUnconnectedFilters();
             return false;
-        }
-
-        // windowless, drawing into the host window, keeping the aspect ratio
-        private bool ConfigureEvr(IntPtr renderer)
-        {
-            var getService = Native.QueryInterface(renderer, Iid.IMFGetService);
-            if (getService == IntPtr.Zero) return false;
-
-            try
-            {
-                var service = (IMFGetService)Marshal.GetObjectForIUnknown(getService);
-                var serviceId = Iid.MR_VIDEO_RENDER_SERVICE;
-                var iid = Iid.IMFVideoDisplayControl;
-
-                IntPtr display;
-                var hr = service.GetService(ref serviceId, ref iid, out display);
-                Marshal.ReleaseComObject(service);
-                if (hr < 0 || display == IntPtr.Zero) return false;
-
-                evr = (IMFVideoDisplayControl)Marshal.GetObjectForIUnknown(display);
-                Marshal.Release(display);
-
-                evr.SetVideoWindow(hwnd);
-                evr.SetAspectRatioMode(Evr.AspectRatioPreservePicture);
-                evr.SetBorderColor(0);
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-            finally
-            {
-                Marshal.Release(getService);
-            }
         }
 
         private bool ConfigureVmr(IntPtr renderer)
@@ -253,34 +412,6 @@ namespace YouTube.Player.DirectShow
             catch (Exception)
             {
                 return false;
-            }
-        }
-
-        private bool RenderAudio(Mp4OutputPin pin)
-        {
-            var pinPointer = Marshal.GetComInterfaceForObject(pin, typeof(IPin));
-
-            try
-            {
-                audioRenderer = Native.CreateInstance(Clsid.DSoundRender, Iid.IBaseFilter);
-                if (audioRenderer != IntPtr.Zero && graph.AddFilter(audioRenderer, "Audio Renderer") >= 0)
-                {
-                    if (graph.RenderEx(pinPointer, RenderExFlags.RenderToExistingRenderers, IntPtr.Zero) >= 0)
-                        return true;
-
-                    graph.RemoveFilter(audioRenderer);
-                    RemoveUnconnectedFilters();
-                }
-
-                Native.Release(ref audioRenderer);
-
-                // no sound device, or no decoder: play without sound
-                Debug.WriteLine("Audio can't be rendered");
-                return false;
-            }
-            finally
-            {
-                Marshal.Release(pinPointer);
             }
         }
 
@@ -461,22 +592,29 @@ namespace YouTube.Player.DirectShow
         }
 
         /// <summary>
-        /// Position (100 ns)
+        /// Position (100 ns). Reading it never waits: it's the last position the graph reported
+        /// (within 100 ms), or the position of the last seek.
         /// </summary>
         public long Position
         {
             get
             {
-                long position;
-                return seeking.GetCurrentPosition(out position) >= 0 ? position : 0;
+                return Interlocked.Read(ref position);
             }
             set
             {
+                Interlocked.Increment(ref seekCount);
+                Interlocked.Exchange(ref position, value);
+
                 var buffer = Marshal.AllocCoTaskMem(8);
                 try
                 {
                     Marshal.WriteInt64(buffer, value);
                     seeking.SetPositions(buffer, SeekingFlags.AbsolutePositioning, IntPtr.Zero, SeekingFlags.NoPositioning);
+
+                    // a read that overlapped the seek may have the old position
+                    Interlocked.Increment(ref seekCount);
+                    Interlocked.Exchange(ref position, value);
                 }
                 finally
                 {
@@ -495,22 +633,32 @@ namespace YouTube.Player.DirectShow
         }
 
         /// <summary>
-        /// Graph events since the last call (codes), from the notify message
+        /// The notify message: the graph has events
         /// </summary>
-        public List<int> GetEvents()
+        public void HandleNotify()
         {
-            var list = new List<int>();
-            if (events == null) return list;
+            if (events == null) return;
 
             int code;
             IntPtr param1, param2;
-            while (events.GetEvent(out code, out param1, out param2, 0) == HResult.S_OK)
+            while (events != null && events.GetEvent(out code, out param1, out param2, 0) == HResult.S_OK)
             {
-                list.Add(code);
                 events.FreeEventParams(code, param1, param2);
-            }
 
-            return list;
+                switch (code)
+                {
+                    case EventCode.Complete:
+                        if (Ended != null) Ended(this, EventArgs.Empty);
+                        break;
+
+                    case EventCode.ErrorAbort:
+                    case EventCode.ErrorAbortEx:
+                    case EventCode.UserAbort:
+                        if (Error != null)
+                            Error(this, new ErrorEventArgs(new InvalidOperationException("Playback stopped (event " + code + ").")));
+                        return;
+                }
+            }
         }
 
         #endregion
@@ -626,8 +774,52 @@ namespace YouTube.Player.DirectShow
 
         #endregion
 
+        private void StartPositionThread()
+        {
+            // the graph manager is free-threaded: its own pointer can be called from any thread.
+            // The thread holds a reference until it ends, so a call still waiting when the graph is
+            // disposed can't outlive the object.
+            var unknown = Marshal.GetIUnknownForObject(graphObject);
+            var seekingPointer = Native.QueryInterface(unknown, Iid.IMediaSeeking);
+            Marshal.Release(unknown);
+            if (seekingPointer == IntPtr.Zero) return;
+
+            positionThread = new Thread(delegate()
+            {
+                try
+                {
+                    while (!closing)
+                    {
+                        var seeks = Thread.VolatileRead(ref seekCount);
+
+                        long current;
+                        if (Native.SeekingGetCurrentPosition(seekingPointer, out current) >= 0
+                            && seeks == Thread.VolatileRead(ref seekCount) && !closing)
+                        {
+                            Interlocked.Exchange(ref position, current);
+                        }
+
+                        Thread.Sleep(100);
+                    }
+                }
+                finally
+                {
+                    Marshal.Release(seekingPointer);
+                }
+            });
+            positionThread.Name = "Graph position";
+            positionThread.IsBackground = true;
+            positionThread.Start();
+        }
+
         public void Dispose()
         {
+            DisposeGraph();
+        }
+
+        private void DisposeGraph()
+        {
+            closing = true;
             RemoveFromRot();
 
             if (control != null)
@@ -653,6 +845,8 @@ namespace YouTube.Player.DirectShow
             }
 
             ReleaseRendererInterfaces();
+            Native.Release(ref evrDisplay);
+            Native.Release(ref graphPointer);
 
             // the graph disconnects and releases the filters when it goes away
             Native.Release(ref videoRenderer);

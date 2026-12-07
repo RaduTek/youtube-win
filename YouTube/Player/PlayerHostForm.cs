@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using YouTube.Player.DirectShow;
 
 namespace YouTube.Player
 {
@@ -23,7 +22,7 @@ namespace YouTube.Player
         private const int WM_LBUTTONDBLCLK = 0x0203;
         private const int WM_MOUSEMOVE = 0x0200;
 
-        private GraphPlayer graph;
+        private IPlaybackEngine graph;
 
         public PlayerHostForm()
         {
@@ -46,14 +45,14 @@ namespace YouTube.Player
         public event EventHandler MouseMoved;
 
         /// <summary>
-        /// The filter graph has events (GraphPlayer.GetEvents)
+        /// The filter graph has events (IPlaybackEngine.HandleNotify)
         /// </summary>
         public event EventHandler GraphNotify;
 
         /// <summary>
-        /// The graph drawing into this window
+        /// The player drawing into this window
         /// </summary>
-        internal GraphPlayer Graph
+        internal IPlaybackEngine Graph
         {
             get { return graph; }
             set

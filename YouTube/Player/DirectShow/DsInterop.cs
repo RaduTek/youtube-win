@@ -52,6 +52,8 @@ namespace YouTube.Player.DirectShow
         public static readonly Guid IMemInputPin = new Guid("56a8689d-0ad4-11ce-b03a-0020af0ba770");
         public static readonly Guid IMemAllocator = new Guid("56a8689c-0ad4-11ce-b03a-0020af0ba770");
         public static readonly Guid IMediaEventSink = new Guid("56a868a2-0ad4-11ce-b03a-0020af0ba770");
+        public static readonly Guid IMediaSeeking = new Guid("36b73880-c2c8-11cf-8b46-00805f6cef60");
+        public static readonly Guid IFilterGraph2 = new Guid("36b73882-c2c8-11cf-8b46-00805f6cef60");
         public static readonly Guid IMFGetService = new Guid("fa993888-4383-415a-a930-dd472a8cf6f7");
         public static readonly Guid IMFVideoDisplayControl = new Guid("a490b1e4-ab84-4d31-a1b2-181e03b1077a");
         public static readonly Guid MR_VIDEO_RENDER_SERVICE = new Guid("1092a86c-ab1a-459a-a336-831fbc4d11ff");
@@ -610,6 +612,18 @@ namespace YouTube.Player.DirectShow
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int FnNotify(IntPtr self, int code, IntPtr param1, IntPtr param2);
 
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int FnOutLong(IntPtr self, out long a);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int FnPtrString(IntPtr self, IntPtr a, [MarshalAs(UnmanagedType.LPWStr)] string b);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int FnPtrIntPtr(IntPtr self, IntPtr a, int b, IntPtr c);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int FnGetService(IntPtr self, ref Guid service, ref Guid iid, out IntPtr result);
+
         private static readonly Dictionary<IntPtr, Delegate> delegates = new Dictionary<IntPtr, Delegate>();
 
         private static T Method<T>(IntPtr self, int index) where T : class
@@ -673,6 +687,20 @@ namespace YouTube.Player.DirectShow
         public static int SampleSetActualDataLength(IntPtr sample, int length) { return Method<FnInt>(sample, 12)(sample, length); }
         public static int SampleSetMediaType(IntPtr sample, IntPtr mediaType) { return Method<FnPtr>(sample, 14)(sample, mediaType); }
         public static int SampleSetDiscontinuity(IntPtr sample, bool value) { return Method<FnInt>(sample, 16)(sample, value ? 1 : 0); }
+
+        // IMediaSeeking
+        public static int SeekingGetCurrentPosition(IntPtr seeking, out long position) { return Method<FnOutLong>(seeking, 12)(seeking, out position); }
+
+        // IFilterGraph2 (building the graph on a background thread)
+        public static int GraphAddFilter(IntPtr graph, IntPtr filter, string name) { return Method<FnPtrString>(graph, 3)(graph, filter, name); }
+        public static int GraphRemoveFilter(IntPtr graph, IntPtr filter) { return Method<FnPtr>(graph, 4)(graph, filter); }
+        public static int GraphRenderEx(IntPtr graph, IntPtr pin, int flags) { return Method<FnPtrIntPtr>(graph, 20)(graph, pin, flags, IntPtr.Zero); }
+
+        // IMFGetService, IMFVideoDisplayControl
+        public static int GetService(IntPtr getService, Guid service, Guid iid, out IntPtr result) { return Method<FnGetService>(getService, 3)(getService, ref service, ref iid, out result); }
+        public static int DisplaySetAspectRatioMode(IntPtr display, int mode) { return Method<FnInt>(display, 7)(display, mode); }
+        public static int DisplaySetVideoWindow(IntPtr display, IntPtr hwnd) { return Method<FnPtr>(display, 9)(display, hwnd); }
+        public static int DisplaySetBorderColor(IntPtr display, int color) { return Method<FnInt>(display, 13)(display, color); }
 
         // IMediaEventSink
         public static int EventSinkNotify(IntPtr sink, int code, IntPtr param1, IntPtr param2) { return Method<FnNotify>(sink, 3)(sink, code, param1, param2); }
