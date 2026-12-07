@@ -30,6 +30,11 @@ namespace YouTube.Views
         public SegmentToggleButton Shuffle { get { return ShuffleButton; } }
         public SeekBar Seek { get { return SeekBar; } }
 
+        public void SetTime(string text)
+        {
+            TimeText.Text = text;
+        }
+
         public void SetVideo(string videoId, string title, string channel)
         {
             Thumb.VideoId = videoId;

@@ -867,7 +867,9 @@ namespace YouTube.Views
             var duration = player != null && player.Duration > 0 ? player.Duration : SeekBar.Maximum;
             var position = SeekBar.IsSeeking || player == null ? SeekBar.Value : player.Position;
 
-            TimeText.Text = Utils.FormatDurationSeconds((int)position) + " / " + Utils.FormatDurationSeconds((int)duration);
+            var text = Utils.FormatDurationSeconds((int)position) + " / " + Utils.FormatDurationSeconds((int)duration);
+            TimeText.Text = text;
+            if (playerBar != null) playerBar.SetTime(text);
         }
 
         private void UpdatePlayerButtons()
