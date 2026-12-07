@@ -26,7 +26,7 @@
                     Background="{StaticResource HeaderLightBrush}" BorderBrush="{StaticResource HeaderLightBorderBrush}">
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <c:IconButton x:Name="BackButton" Margin="18,0,0,0" ToolTip="Back" IsEnabled="False"
+                        <c:IconButton x:Name="BackButton" Margin="10,0,0,0" ToolTip="Back" IsEnabled="False"
                                       Click="BackButton_Click" />
                         <Image x:Name="Logo" Margin="12,0,0,0" Style="{StaticResource IconImage}" />
                     </StackPanel>
