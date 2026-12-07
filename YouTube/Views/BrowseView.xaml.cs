@@ -301,7 +301,7 @@ namespace YouTube.Views
             }
             catch (ArgumentException)
             {
-                return BrowseLayout.List;
+                return BrowseLayout.Grid;
             }
         }
 

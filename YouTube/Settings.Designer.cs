@@ -134,7 +134,7 @@ namespace YouTube {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool PlayInBrowse {
             get {
                 return ((bool)(this["PlayInBrowse"]));
@@ -170,7 +170,7 @@ namespace YouTube {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("List")]
+        [global::System.Configuration.DefaultSettingValueAttribute("Grid")]
         public string BrowseLayout {
             get {
                 return ((string)(this["BrowseLayout"]));
