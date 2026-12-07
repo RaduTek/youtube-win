@@ -31,18 +31,20 @@ New in version 3.0: Overhauled WPF UI that looks and performs better
 
 ## Requirements
 
+- Windows computer capable of playing at least 360p H.264
 - .NET Framework 3.5
-- K-Lite Codec Pack (Windows XP and Vista only)
 
-### Compatibility
+### Video Playback
 
-Videos are downloaded and read by the app itself, then decoded and shown with the decoders included in Windows (with hardware acceleration where the decoder supports it): through Media Foundation on Windows 7 and later, and through DirectShow on older versions (or if Media Foundation can't play a video). Windows Media Player is not needed.
+#### Windows XP and Vista
 
-- **Windows XP and Vista**: A DirectShow decoder for H.264 and AAC is necessary, for example from K-Lite Codec Pack. No MP4 splitter is needed.
+On these versions DirectShow is used to render the video. Since neither include H.264 nor AAC decoders you need to install ones yourself. Codec packs like K-Lite come with all that's needed.
 
-- **Windows 7 and later**: All necessary decoders are already included with Windows (on N editions, the Media Feature Pack is needed).
+#### Windows 7 and later
 
-### Tests
+Windows Media Foundation is used to render the video. Hardware acceleration will be used if available. If you're not running the N edition of Windows (who does) you don't need to install anything. It will work out of the box.
+
+## Tests
 
 - Samsung Q1 Ultra (Intel A100 and A110): Play videos smoothly in 360p only
 - Eee PC 901 (Intel Atom N270): Play videos smoothly in 480p, sometimes 720p (especially with Super Hybrid Engine / overclock)
