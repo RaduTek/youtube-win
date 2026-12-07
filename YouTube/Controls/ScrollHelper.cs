@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace YouTube.Controls
 {
@@ -208,7 +209,6 @@ namespace YouTube.Controls
 
             if (!wasPanning || viewer == null) return;
 
-            e.StylusDevice.Capture(null);
             AddSample(e.Timestamp, e.GetPosition(viewer).Y);
 
             // keep going at the speed the finger had when lifted
@@ -216,7 +216,14 @@ namespace YouTube.Controls
             if (Math.Abs(speed) > MinInertiaSpeed)
                 Animation.For(viewer).Fling(-Math.Max(-MaxInertiaSpeed, Math.Min(MaxInertiaSpeed, speed)));
 
-            e.Handled = true; // no emulated mouse up: nothing gets clicked
+            // The emulated mouse up must still happen: if it's swallowed, WPF keeps thinking the left button is down
+            // and the next tap (its press and release) is lost. The viewer has the capture, so the release goes to it
+            // and nothing under the finger is clicked. The capture is let go after the mouse up was delivered.
+            var device = e.StylusDevice;
+            viewer.Dispatcher.BeginInvoke(DispatcherPriority.Input, (Action)delegate
+            {
+                device.Capture(null);
+            });
         }
 
         private static void AddSample(int timestamp, double y)
