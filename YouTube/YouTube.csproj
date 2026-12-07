@@ -158,6 +158,7 @@
     <Compile Include="Player\NativeMethods.cs" />
     <Compile Include="Player\OverlayWindow.cs" />
     <Compile Include="Player\PlayerController.cs" />
+    <Compile Include="Player\FadeWindow.cs" />
     <Compile Include="Player\IPlaybackEngine.cs" />
     <Compile Include="Player\MediaFoundation\CacheByteStream.cs" />
     <Compile Include="Player\MediaFoundation\MfInterop.cs" />

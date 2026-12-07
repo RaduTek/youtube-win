@@ -138,7 +138,8 @@
 
             <!-- Details / Comments -->
             <TabControl x:Name="DetailsTabs" Grid.Row="2" Style="{StaticResource DarkTabControl}"
-                        Background="{StaticResource DetailsBackgroundBrush}" SelectionChanged="DetailsTabs_SelectionChanged">
+                        Background="{StaticResource DetailsBackgroundBrush}" SelectionChanged="DetailsTabs_SelectionChanged"
+                        PreviewMouseLeftButtonDown="DetailsTabs_PreviewMouseLeftButtonDown">
                 <TabItem Header="Details">
                     <ScrollViewer Style="{StaticResource ContentScrollViewer}" Background="{StaticResource DetailsBackgroundBrush}">
                         <StackPanel x:Name="DetailsPanel" Visibility="Hidden" Margin="8" TextElement.Foreground="{StaticResource TextBrush}">

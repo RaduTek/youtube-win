@@ -46,6 +46,7 @@
                 </DockPanel>
                 <CheckBox x:Name="AutoPlayCheck" Content="Start playing videos when opened" />
                 <CheckBox x:Name="PlayInBrowseCheck" Content="Keep playing when switching to Browse" />
+                <CheckBox x:Name="ClickToPlayPauseCheck" Content="Click on the video to play or pause it" />
                 <CheckBox x:Name="LargeControlsCheck" Content="Larger player controls in full screen" />
             </StackPanel>
         </GroupBox>

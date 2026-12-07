@@ -21,10 +21,17 @@ namespace YouTube.Views
     public partial class WatchView : UserControl
     {
         private const double MinDetailsHeight = 154;
+        private const double ExpandedVideoScale = 0.4;   // video height with the details pane expanded
+        private const double MinExpandedVideoHeight = 90;
         private const double SeekStep = 5, SmallSeekStep = 1;
         private const int VolumeStep = 10;
 
         private enum Cover { None, Start, Loading, End, Message }
+
+        private DispatcherTimer clickTimer;
+        private bool detailsExpanded; // the selected details tab was clicked again: the pane is taller
+        private bool helpShown;
+        private FrameworkElement bufferingIndicator; // over the playing video, while it buffers (DWM only)
 
         private PlayerHostForm host;
         private PlayerController player;
@@ -124,17 +131,40 @@ namespace YouTube.Views
             player.Tick += Player_Tick;
             player.MediaEnded += delegate { PlayAfterVideoEnded(); };
             player.Failed += Player_Failed;
+            // a click plays or pauses once it's clear it isn't the first click of a double-click (full screen):
+            // double-tapping the video doesn't pause and resume it
+            clickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(System.Windows.Forms.SystemInformation.DoubleClickTime) };
+            clickTimer.Tick += delegate
+            {
+                clickTimer.Stop();
+                if (player.HasVideo) player.PlayPause();
+            };
             player.Clicked += delegate
             {
                 // the video is in another window: clicking it doesn't take the focus from the search box by itself
                 MainWindow.Instance.ReleaseTextFocus();
-                if (player.HasVideo) player.PlayPause();
+                if (Settings.Default.ClickToPlayPause) clickTimer.Start();
             };
-            player.DoubleClicked += delegate { ToggleFullscreen(); };
+            player.DoubleClicked += delegate
+            {
+                clickTimer.Stop();
+                ToggleFullscreen();
+            };
 
             surface = new VideoSurface(window, host);
             surface.Target = VideoArea;
             surface.OverlayKeyDown += (s, e) => HandleKey(e);
+            surface.CompositionChanged += delegate { UpdateVideoVisible(); };
+
+            // a small box: the spinner's animation only redraws that much of the window over the video
+            bufferingIndicator = new Border
+            {
+                Width = 60,
+                Height = 60,
+                CornerRadius = new CornerRadius(6),
+                Background = new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0)),
+                Child = new Control { Style = (Style)FindResource("LoadingSpinner"), Foreground = Brushes.White },
+            };
 
             UpdatePlayerButtons();
         }
@@ -609,21 +639,43 @@ namespace YouTube.Views
 
         private void ShowHelp(bool show)
         {
-            HelpCover.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            helpShown = show;
             UpdateVideoVisible();
         }
 
         private bool IsHelpShown
         {
-            get { return HelpCover.Visibility == Visibility.Visible; }
+            get { return helpShown; }
         }
 
-        // the video window is only shown when there's a video frame and no cover over it
+        // The video window is shown when there's a video frame, and no cover screen over it. With DWM, the
+        // help and the loading spinner are shown over the playing video instead (in a window over it);
+        // without DWM, in the video area instead of the video.
         private void UpdateVideoVisible()
         {
             if (surface == null) return;
 
-            surface.VideoVisible = cover == Cover.None && !IsHelpShown && player.HasVideo;
+            var overVideo = surface.CanCoverVideo && player.HasVideo;
+            var helpOverVideo = helpShown && overVideo;
+            var loading = cover == Cover.Loading || (player.State == PlayerState.Buffering && player.IsPlaying);
+
+            FrameworkElement content = null;
+            if (helpOverVideo)
+                content = HelpCover;
+            else if (overVideo && loading)
+                content = bufferingIndicator;
+
+            // the help moves between the video area and the window over the video
+            if (helpOverVideo && HelpCover.Parent == VideoArea) VideoArea.Children.Remove(HelpCover);
+            surface.SetVideoCover(content, content == HelpCover);
+            if (!helpOverVideo && HelpCover.Parent == null) VideoArea.Children.Add(HelpCover);
+
+            HelpCover.Visibility = helpShown ? Visibility.Visible : Visibility.Collapsed;
+            LoadingCover.Visibility = cover == Cover.Loading && !overVideo ? Visibility.Visible : Visibility.Collapsed;
+
+            surface.VideoVisible = player.HasVideo
+                && (cover == Cover.None || (cover == Cover.Loading && overVideo))
+                && (!helpShown || overVideo);
         }
 
         private void StartCover_Click(object sender, MouseButtonEventArgs e)
@@ -835,12 +887,8 @@ namespace YouTube.Views
             if (video == null || surface == null) return;
 
             // the main window stays as it is: the video area moves into a window covering the monitor
-            if (IsFullscreen)
-                surface.ExitFullscreen();
-            else
-                surface.EnterFullscreen(VideoSlot);
-
-            ApplyLayout();
+            // (fading in and out, with DWM)
+            surface.ToggleFullscreen(VideoSlot, ApplyLayout);
         }
 
         // Normal: video, controls and details on the left, sidebar on the right.
@@ -879,7 +927,8 @@ namespace YouTube.Views
             AdjustPanelSizes();
         }
 
-        // 16:9 video, the details pane gets the rest (at least MinDetailsHeight)
+        // 16:9 video, the details pane gets the rest (at least MinDetailsHeight).
+        // Expanded: the video is smaller, the details pane gets more room.
         private void AdjustPanelSizes()
         {
             if (DetailsTabs.Visibility != Visibility.Visible)
@@ -894,6 +943,8 @@ namespace YouTube.Views
             if (width <= 0 || available <= 0) return;
 
             var videoHeight = Math.Floor(width * 9 / 16);
+            if (detailsExpanded)
+                videoHeight = Math.Max(MinExpandedVideoHeight, Math.Floor(videoHeight * ExpandedVideoScale));
             videoHeight = Math.Max(0, Math.Min(videoHeight, available - MinDetailsHeight));
 
             VideoRow.Height = new GridLength(videoHeight);
@@ -1075,6 +1126,20 @@ namespace YouTube.Views
             if (video == null || e.VideoId != video.VideoId) return;
 
             video.Refresh();
+        }
+
+        // a click on the tab that's already selected expands the pane, another one shrinks it back
+        private void DetailsTabs_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var element = e.OriginalSource as DependencyObject;
+            while (element != null && element != DetailsTabs && !(element is TabItem))
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+
+            var tab = element as TabItem;
+            if (tab == null || !tab.IsSelected) return;
+
+            detailsExpanded = !detailsExpanded;
+            AdjustPanelSizes();
         }
 
         private void DetailsTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)

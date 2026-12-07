@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -19,10 +20,16 @@ namespace YouTube.Player
     /// while the main window is active (over the taskbar), and go behind any other window that gets activated.
     ///
     /// Overlays auto-hide while a video plays, after a few seconds without mouse movement.
+    ///
+    /// With desktop composition (DWM), the full screen window fades in and out (the video itself isn't
+    /// faded: it stays on top, at its place in the main window, while the fade runs), and a cover (the keyboard help, the buffering spinner) can be shown in a transparent window over the
+    /// playing video. Without DWM, alpha over the video is slow: full screen switches at once, and covers
+    /// are shown in the video area instead of the video.
     /// </summary>
     public class VideoSurface
     {
         private const int AutoHideSeconds = 5;
+        private const int FadeMs = 200; // the full screen window fading in or out
 
         private readonly Window window;
         private readonly PlayerHostForm host;
@@ -48,6 +55,15 @@ namespace YouTube.Player
         private Decorator videoSlot;
         private System.Drawing.Rectangle fullscreenBounds;
         private bool suspendUpdates;
+
+        // the full screen window fading in or out (DWM only)
+        private FadeWindow fadeWindow;
+        private bool fading;
+
+        // a cover over the playing video (DWM only): filling the video area, or centered at its own size
+        private OverlayWindow coverWindow;
+        private FrameworkElement coverContent;
+        private bool coverFills;
 
         public VideoSurface(Window window, PlayerHostForm host)
         {
@@ -218,6 +234,8 @@ namespace YouTube.Player
                 bottomOverlay.HideOverlay(false);
             }
 
+            if (coverWindow != null) coverWindow.HideOverlay(false);
+
             suspendUpdates = true;
             try
             {
@@ -265,10 +283,139 @@ namespace YouTube.Player
                 || (topOverlay != null && (handle == topOverlay.Handle || handle == bottomOverlay.Handle));
         }
 
+        /// <summary>
+        /// Enters or leaves full screen. With DWM, the full screen window fades in or out over the main window,
+        /// and the video doesn't: it stays on top, in the main window, while the fade runs. Entering, it moves
+        /// to full screen after the fade; leaving, it's back in the main window before it.
+        /// At once without DWM (as before), and nothing while a fade runs.
+        /// Changed is called right after the video area moved (to lay it out for its new place).
+        /// </summary>
+        public void ToggleFullscreen(Decorator slot, Action changed)
+        {
+            if (fading) return;
+
+            if (!NativeMethods.IsCompositionEnabled())
+            {
+                if (fullscreen) ExitFullscreen(); else EnterFullscreen(slot);
+                changed();
+                return;
+            }
+
+            // the fade is a plain black window standing in for the full screen window (which is black, its
+            // content moves in after the fade): its alpha is one value DWM applies, nothing is redrawn
+            if (fadeWindow == null)
+            {
+                fadeWindow = new FadeWindow();
+                fadeWindow.SetAlpha(0);
+                fadeWindow.Show();
+                NativeMethods.SetOwner(fadeWindow.Handle, windowHandle);
+                fadeWindow.HideFade();
+            }
+
+            fading = true;
+            var monitor = System.Windows.Forms.Screen.FromHandle(windowHandle).Bounds;
+
+            if (!fullscreen)
+            {
+                fadeWindow.Cover(monitor.X, monitor.Y, monitor.Width, monitor.Height, 0);
+                SetZOrder(host.Handle, NativeMethods.HWND_TOPMOST); // the video (and its overlays) over the fade
+
+                Animate(0, 1, FadeMs, delegate
+                {
+                    EnterFullscreen(slot);
+                    changed();
+
+                    // the fade stays over the full screen window until it has drawn
+                    SetZOrder(fadeWindow.Handle, NativeMethods.HWND_TOPMOST);
+                    SetZOrder(host.Handle, NativeMethods.HWND_TOPMOST);
+                    window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)delegate
+                    {
+                        fadeWindow.HideFade();
+                        fading = false;
+                    });
+                });
+            }
+            else
+            {
+                // black, where the full screen window is
+                fadeWindow.Cover(monitor.X, monitor.Y, monitor.Width, monitor.Height, 1);
+
+                ExitFullscreen();
+                changed();
+                SetZOrder(host.Handle, NativeMethods.HWND_TOPMOST); // back in the main window, over the fade
+
+                Animate(1, 0, FadeMs, delegate
+                {
+                    fadeWindow.HideFade();
+                    SetZOrder(host.Handle, NativeMethods.HWND_NOTOPMOST);
+                    fading = false;
+                });
+            }
+        }
+
+        // the fade window's alpha from one value to another
+        private void Animate(double from, double to, int durationMs, Action done)
+        {
+            var clock = Stopwatch.StartNew();
+            var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
+            timer.Tick += delegate
+            {
+                var progress = Math.Min(1, clock.ElapsedMilliseconds / (double)durationMs);
+                fadeWindow.SetAlpha(from + (to - from) * progress);
+                if (progress < 1) return;
+
+                timer.Stop();
+                done();
+            };
+            fadeWindow.SetAlpha(from);
+            timer.Start();
+        }
+
         private static void SetZOrder(IntPtr handle, IntPtr insertAfter)
         {
             NativeMethods.SetWindowPos(handle, insertAfter, 0, 0, 0, 0,
                 NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+        }
+
+        /// <summary>
+        /// True if a cover can be shown over the playing video (DWM composites it); otherwise covers have
+        /// to be shown in the video area, instead of the video
+        /// </summary>
+        public bool CanCoverVideo
+        {
+            get { return NativeMethods.IsCompositionEnabled(); }
+        }
+
+        /// <summary>
+        /// DWM was turned on or off: CanCoverVideo changed
+        /// </summary>
+        public event EventHandler CompositionChanged;
+
+        /// <summary>
+        /// Shows content over the video (when it's shown), in a transparent window: filling the video area,
+        /// or centered at the content's own size (Width and Height). Null removes it.
+        /// Only when CanCoverVideo.
+        /// </summary>
+        public void SetVideoCover(FrameworkElement content, bool fill)
+        {
+            if (content == coverContent && fill == coverFills) return;
+
+            if (content != null && coverWindow == null)
+            {
+                coverWindow = new OverlayWindow(true, host.Handle);
+                coverWindow.FontFamily = window.FontFamily;
+                coverWindow.FontSize = window.FontSize;
+            }
+
+            if (coverWindow != null)
+            {
+                if (content == null || !coverWindow.IsTransparent) coverWindow.HideOverlay(false);
+                coverWindow.Content = content;
+            }
+
+            coverContent = content;
+            coverFills = fill;
+            Update();
         }
 
         /// <summary>
@@ -536,6 +683,8 @@ namespace YouTube.Player
                 lastRect = Rect.Empty;
             }
 
+            UpdateCover(available && videoVisible, rect);
+
             if (!overlayMode || topOverlay == null || bottomOverlay == null) return;
 
             // overlays: at the top and bottom of the video area, over the video or the cover screen
@@ -563,6 +712,40 @@ namespace YouTube.Player
             {
                 topOverlay.HideOverlay(available);
                 bottomOverlay.HideOverlay(available);
+            }
+        }
+
+        private void UpdateCover(bool show, Rect rect)
+        {
+            if (coverWindow == null) return;
+
+            if (!show || coverContent == null || !coverWindow.IsTransparent || !NativeMethods.IsCompositionEnabled())
+            {
+                coverWindow.HideOverlay(false);
+                return;
+            }
+
+            var wasShown = coverWindow.IsShown;
+
+            if (coverFills)
+            {
+                coverWindow.ShowAt((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height, true);
+            }
+            else
+            {
+                // only as large as the content: an animation in it redraws a small window
+                var scale = GetDpiScale();
+                var width = (int)Math.Round(coverContent.Width * scale);
+                var height = (int)Math.Round(coverContent.Height * scale);
+                coverWindow.ShowAt((int)(rect.X + (rect.Width - width) / 2), (int)(rect.Y + (rect.Height - height) / 2),
+                    width, height, true);
+            }
+
+            // under the header and controls overlays
+            if (!wasShown && topOverlay != null)
+            {
+                SetZOrder(topOverlay.Handle, NativeMethods.HWND_TOP);
+                SetZOrder(bottomOverlay.Handle, NativeMethods.HWND_TOP);
             }
         }
 
@@ -610,13 +793,15 @@ namespace YouTube.Player
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            if (msg == NativeMethods.WM_DWMCOMPOSITIONCHANGED && topOverlay != null)
+            if (msg == NativeMethods.WM_DWMCOMPOSITIONCHANGED)
             {
-                // recreate the overlays for the new mode
                 window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, (Action)delegate
                 {
-                    EnsureOverlays();
+                    // recreate the overlays for the new mode
+                    if (topOverlay != null) EnsureOverlays();
                     Update();
+
+                    if (CompositionChanged != null) CompositionChanged(this, EventArgs.Empty);
                 });
             }
 
@@ -636,6 +821,14 @@ namespace YouTube.Player
                 topOverlay.Close();
                 bottomOverlay.Close();
             }
+
+            if (coverWindow != null)
+            {
+                coverWindow.Content = null;
+                coverWindow.Close();
+            }
+
+            if (fadeWindow != null) fadeWindow.Dispose();
         }
     }
 }

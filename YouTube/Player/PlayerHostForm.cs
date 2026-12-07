@@ -18,11 +18,13 @@ namespace YouTube.Player
         internal const int GraphNotifyMessage = 0x8000 + 1; // WM_APP + 1
 
         private const int WM_DISPLAYCHANGE = 0x007E;
+        private const int WM_LBUTTONDOWN = 0x0201;
         private const int WM_LBUTTONUP = 0x0202;
         private const int WM_LBUTTONDBLCLK = 0x0203;
         private const int WM_MOUSEMOVE = 0x0200;
 
         private IPlaybackEngine graph;
+        private bool pressed; // the left button went down on this window (a click needs both)
 
         public PlayerHostForm()
         {
@@ -36,7 +38,8 @@ namespace YouTube.Player
         }
 
         /// <summary>
-        /// Left click on the video
+        /// Left click on the video: pressed and released on it. Not raised for the release of a double-click,
+        /// or of a press on another window (the window was moved or grown under the mouse in between).
         /// </summary>
         public event EventHandler Clicked;
 
@@ -125,11 +128,20 @@ namespace YouTube.Player
                     m.Result = (IntPtr)NativeMethods.MA_NOACTIVATE;
                     return;
 
+                case WM_LBUTTONDOWN:
+                    pressed = true;
+                    break;
+
                 case WM_LBUTTONUP:
-                    if (Clicked != null) Clicked(this, EventArgs.Empty);
+                    if (pressed)
+                    {
+                        pressed = false;
+                        if (Clicked != null) Clicked(this, EventArgs.Empty);
+                    }
                     break;
 
                 case WM_LBUTTONDBLCLK:
+                    pressed = false;
                     if (DoubleClicked != null) DoubleClicked(this, EventArgs.Empty);
                     break;
 
