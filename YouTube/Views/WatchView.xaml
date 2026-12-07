@@ -235,14 +235,19 @@
             </TabItem>
             <TabItem x:Name="QueueTab" Header="Queue">
                 <DockPanel Background="{StaticResource SidebarBackgroundBrush}">
-                    <Grid DockPanel.Dock="Bottom" Height="30">
-                        <Button x:Name="QueueLoadMore" Style="{StaticResource LinkButtonDark}" Content="Load more videos"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" Click="QueueLoadMore_Click" />
-                        <Control x:Name="QueueLoading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
-                                 Foreground="#CCCCCC" Visibility="Collapsed" />
-                        <Button x:Name="QueueClear" Style="{StaticResource LinkButtonDark}" Content="Clear"
-                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Click="QueueClear_Click" />
-                    </Grid>
+                    <Border DockPanel.Dock="Bottom" Height="32" Background="{StaticResource TabStripBrush}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{StaticResource TabStripHighlightBrush}" />
+                            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{StaticResource TabStripShadowBrush}" />
+                            <Button x:Name="QueueLoadMore" Style="{StaticResource DarkTabButton}" Content="Load more videos"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" Click="QueueLoadMore_Click" />
+                            <Control x:Name="QueueLoading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
+                                     Foreground="#CCCCCC" Visibility="Collapsed" />
+                            <Button x:Name="QueueClear" Style="{StaticResource DarkTabButton}" Content="Clear"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Click="QueueClear_Click" />
+                        </Grid>
+                    </Border>
                     <Grid>
                         <ListBox x:Name="QueueList" Style="{StaticResource PlainListBox}" Padding="6,6,6,0"
                                  ItemTemplate="{StaticResource QueueItemTemplate}" />

@@ -562,6 +562,41 @@
         </Setter>
     </Style>
 
+    <!-- Button that looks like an unselected dark tab; pressed looks like the selected tab -->
+    <Style x:Key="DarkTabButton" TargetType="Button">
+        <Setter Property="Foreground" Value="#CCCCCC" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{StaticResource TabBrush}" BorderBrush="{StaticResource TabBorderBrush}"
+                            BorderThickness="1" CornerRadius="3" SnapsToDevicePixels="True">
+                        <Border x:Name="Highlight" BorderBrush="{StaticResource TabHighlightBrush}" BorderThickness="0,1,0,0"
+                                CornerRadius="2" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource TabHoverBrush}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource TabSelectedBrush}" />
+                            <Setter TargetName="Highlight" Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="DarkTabControl" TargetType="TabControl">
         <Setter Property="AlternationCount" Value="2" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource DarkTabItem}" />
