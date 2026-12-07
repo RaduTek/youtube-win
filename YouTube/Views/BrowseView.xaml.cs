@@ -822,7 +822,7 @@ namespace YouTube.Views
         {
             if (location == null || location.Kind != LocationKind.Playlist || feedEntries.Count == 0) return;
 
-            Watch.PlayFromFeed(feedEntries[0], feedEntries, nextUrl);
+            Watch.PlayFromFeed(feedEntries[0], feedEntries, nextUrl, true);
         }
 
         // adds the playlist to the guide, or removes it

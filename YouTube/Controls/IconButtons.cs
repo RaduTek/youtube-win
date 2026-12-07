@@ -126,4 +126,19 @@ namespace YouTube.Controls
             set { SetValue(CornerRadiusProperty, value); }
         }
     }
+
+    /// <summary>
+    /// A joined button that switches on and off (queue auto play, repeat and shuffle). Content is the icon geometry.
+    /// </summary>
+    public class SegmentToggleButton : ToggleButton
+    {
+        public static readonly DependencyProperty CornerRadiusProperty =
+            DependencyProperty.Register("CornerRadius", typeof(CornerRadius), typeof(SegmentToggleButton));
+
+        public CornerRadius CornerRadius
+        {
+            get { return (CornerRadius)GetValue(CornerRadiusProperty); }
+            set { SetValue(CornerRadiusProperty, value); }
+        }
+    }
 }

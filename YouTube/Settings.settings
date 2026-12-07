@@ -38,5 +38,17 @@
     <Setting Name="BrowseLayout" Type="System.String" Scope="User">
       <Value Profile="(Default)">List</Value>
     </Setting>
+    <Setting Name="QueueMode" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Replace</Value>
+    </Setting>
+    <Setting Name="QueueAutoPlay" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="QueueRepeat" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="QueueShuffle" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
   </Settings>
 </SettingsFile>

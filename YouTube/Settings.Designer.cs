@@ -167,5 +167,53 @@ namespace YouTube {
                 this["BrowseLayout"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Replace")]
+        public string QueueMode {
+            get {
+                return ((string)(this["QueueMode"]));
+            }
+            set {
+                this["QueueMode"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool QueueAutoPlay {
+            get {
+                return ((bool)(this["QueueAutoPlay"]));
+            }
+            set {
+                this["QueueAutoPlay"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool QueueRepeat {
+            get {
+                return ((bool)(this["QueueRepeat"]));
+            }
+            set {
+                this["QueueRepeat"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool QueueShuffle {
+            get {
+                return ((bool)(this["QueueShuffle"]));
+            }
+            set {
+                this["QueueShuffle"] = value;
+            }
+        }
     }
 }

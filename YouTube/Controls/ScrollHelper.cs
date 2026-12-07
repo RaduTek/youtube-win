@@ -30,6 +30,33 @@ namespace YouTube.Controls
         private static bool registered;
 
         /// <summary>
+        /// Set on elements that are dragged themselves (a touch that starts on them doesn't pan)
+        /// </summary>
+        public static readonly DependencyProperty NoPanProperty =
+            DependencyProperty.RegisterAttached("NoPan", typeof(bool), typeof(ScrollHelper), new PropertyMetadata(false));
+
+        public static bool GetNoPan(DependencyObject element)
+        {
+            return (bool)element.GetValue(NoPanProperty);
+        }
+
+        public static void SetNoPan(DependencyObject element, bool value)
+        {
+            element.SetValue(NoPanProperty, value);
+        }
+
+        private static bool IsNoPan(DependencyObject element)
+        {
+            while (element != null)
+            {
+                if (GetNoPan(element)) return true;
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Registers the handlers for all windows and scroll viewers; call once at startup
         /// </summary>
         public static void Register()
@@ -152,7 +179,7 @@ namespace YouTube.Controls
             var source = e.OriginalSource as DependencyObject;
 
             // controls that are dragged themselves
-            if (IsInside<Slider>(source) || IsInside<ScrollBar>(source)) return;
+            if (IsInside<Slider>(source) || IsInside<ScrollBar>(source) || IsNoPan(source)) return;
 
             var viewer = FindScrollViewer(source);
             if (viewer == null) return;

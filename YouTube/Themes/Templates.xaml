@@ -489,6 +489,13 @@
                 <TextBlock x:Name="Number" Text="{Binding Number}" FontSize="18" FontWeight="Bold" Foreground="#888888"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
 
+                <!-- the whole item shows the grabber instead of the number; dragging it reorders the queue (WatchView) -->
+                <Border x:Name="Grip" Background="Transparent" Cursor="SizeNS" Visibility="Hidden" c:ScrollHelper.NoPan="True"
+                        ToolTip="Drag to reorder">
+                    <Path Fill="#999999" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Data="M0,1 h12 v2 h-12 Z M0,5 h12 v2 h-12 Z M0,9 h12 v2 h-12 Z" />
+                </Border>
+
                 <Grid x:Name="Thumb" Grid.Column="1" Width="107" Height="60" Background="Black" ClipToBounds="True">
                     <c:Thumbnail VideoId="{Binding VideoId}" DecodeWidth="120" />
                     <Border Style="{StaticResource DurationBadge}">
@@ -531,6 +538,10 @@
         <DataTemplate.Triggers>
             <Trigger SourceName="Thumb" Property="IsMouseOver" Value="True">
                 <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger SourceName="Bd" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Number" Property="Visibility" Value="Hidden" />
+                <Setter TargetName="Grip" Property="Visibility" Value="Visible" />
             </Trigger>
             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource QueueCurrentItemBrush}" />

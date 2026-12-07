@@ -597,6 +597,48 @@
         </Setter>
     </Style>
 
+    <!-- Queue mode icons (14 x 14): play next, repeat, shuffle. NonZero fill, so crossing parts don't cut each other out. -->
+    <Geometry x:Key="QueueAutoPlayIcon">F1 M1,1 L10,7 L1,13 Z M11,1 h2 v12 h-2 Z</Geometry>
+    <Geometry x:Key="QueueRepeatIcon">F1 M1,3 h8 v-2 l4,3 l-4,3 v-2 h-8 Z M13,9 h-8 v-2 l-4,3 l4,3 v-2 h8 Z</Geometry>
+    <Geometry x:Key="QueueShuffleIcon">F1 M1,2 L4,2 L10,9 L11,9 L11,7 L14,10.5 L11,14 L11,12 L8,12 L2,5 L1,5 Z M1,12 L1,9 L2,9 L8,2 L11,2 L11,0 L14,3.5 L11,7 L11,5 L10,5 L4,12 Z</Geometry>
+
+    <!-- Joined toggle buttons in the look of the dark tabs, on when checked like a selected tab (queue modes).
+         Neighbors overlap by their 1 px border (Margin -1,0,0,0); the hovered or checked one is drawn on top. -->
+    <Style x:Key="DarkSegmentToggle" TargetType="c:SegmentToggleButton">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="#CCCCCC" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:SegmentToggleButton">
+                    <Border x:Name="Bd" Background="{StaticResource TabBrush}" BorderBrush="{StaticResource TabBorderBrush}"
+                            BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}" SnapsToDevicePixels="True">
+                        <Border x:Name="Highlight" BorderBrush="{StaticResource TabHighlightBrush}" BorderThickness="0,1,0,0"
+                                CornerRadius="2">
+                            <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                  Fill="{TemplateBinding Foreground}" Width="14" Height="14"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" />
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource TabHoverBrush}" />
+                            <Setter Property="Foreground" Value="White" />
+                            <Setter Property="Panel.ZIndex" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource TabSelectedBrush}" />
+                            <Setter TargetName="Highlight" Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="Foreground" Value="White" />
+                            <Setter Property="Panel.ZIndex" Value="2" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="DarkTabControl" TargetType="TabControl">
         <Setter Property="AlternationCount" Value="2" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource DarkTabItem}" />

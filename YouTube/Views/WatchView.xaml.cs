@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WMPLib;
 using YouTube.Api;
 using YouTube.Data;
@@ -72,6 +73,15 @@ namespace YouTube.Views
             CommandBindings.Add(new CommandBinding(VideoCommands.RemoveFromQueue, (s, e) => PlaybackQueue.Remove(PlaybackQueue.IndexOf(((VideoItem)e.Parameter).VideoId))));
             CommandBindings.Add(new CommandBinding(VideoCommands.OpenChannel, (s, e) => Browse.OpenChannel(((VideoItem)e.Parameter).Entry)));
 
+            QueueList.PreviewMouseLeftButtonDown += QueueList_PreviewMouseLeftButtonDown;
+            QueueList.PreviewMouseMove += QueueList_PreviewMouseMove;
+            QueueList.PreviewMouseLeftButtonUp += QueueList_PreviewMouseLeftButtonUp;
+            QueueList.LostMouseCapture += delegate { EndQueueDrag(false); };
+
+            QueueAutoPlayButton.IsChecked = Settings.Default.QueueAutoPlay;
+            QueueRepeatButton.IsChecked = PlaybackQueue.Repeat = Settings.Default.QueueRepeat;
+            QueueShuffleButton.IsChecked = PlaybackQueue.Shuffle = Settings.Default.QueueShuffle;
+
             RenderQueue();
             ShowCover(Cover.None);
         }
@@ -113,7 +123,7 @@ namespace YouTube.Views
             player = new PlayerController(host.Player);
             player.StateChanged += Player_StateChanged;
             player.Tick += Player_Tick;
-            player.MediaEnded += delegate { PlayNextInQueue(); };
+            player.MediaEnded += delegate { PlayAfterVideoEnded(); };
             player.Failed += Player_Failed;
             player.Clicked += delegate
             {
@@ -199,21 +209,50 @@ namespace YouTube.Views
                 AddToQueue(entry);
         }
 
-        // Play button of a related video: starts a new queue with it
+        // Play button of a related video: what happens to the queue depends on the queuing mode
         public void PlayInNewQueue(Entry entry)
         {
-            if (ShowIfLoaded(entry)) return;
-
-            loadingQueueMore = false;
-            PlaybackQueue.Clear();
-            PlayQueueItem(PlaybackQueue.Add(entry));
+            Play(entry, null, null, false);
         }
 
-        // Play button on a feed item: the queue becomes the feed, continuing with nextUrl when its end is reached
+        // Play button on a feed item: with the Replace mode the queue becomes the feed, continuing with nextUrl when its end
+        // is reached. replace: play all, the queue is replaced whatever the mode.
+        public void PlayFromFeed(Entry entry, IEnumerable<Entry> feedEntries, string nextUrl, bool replace)
+        {
+            Play(entry, feedEntries, nextUrl, replace);
+        }
+
         public void PlayFromFeed(Entry entry, IEnumerable<Entry> feedEntries, string nextUrl)
         {
-            loadingQueueMore = false;
-            PlaybackQueue.ReplaceWithFeed(feedEntries, nextUrl);
+            Play(entry, feedEntries, nextUrl, false);
+        }
+
+        // Plays a video that isn't taken from the queue; list is the feed it's in, if any
+        private void Play(Entry entry, IEnumerable<Entry> list, string nextUrl, bool replace)
+        {
+            var mode = replace ? QueueMode.Replace : PlaybackQueue.ParseMode(Settings.Default.QueueMode);
+
+            if (mode == QueueMode.Keep)
+            {
+                if (!ShowIfLoaded(entry)) ShowVideo(entry, false, true);
+                return;
+            }
+
+            if (mode == QueueMode.Replace)
+            {
+                if (list == null)
+                {
+                    if (ShowIfLoaded(entry)) return;
+
+                    loadingQueueMore = false;
+                    PlaybackQueue.Clear();
+                }
+                else
+                {
+                    loadingQueueMore = false;
+                    PlaybackQueue.ReplaceWithFeed(list, nextUrl);
+                }
+            }
 
             var index = PlaybackQueue.IndexOf(entry.VideoId);
             if (index < 0) index = PlaybackQueue.Add(entry);
@@ -290,6 +329,25 @@ namespace YouTube.Views
                 });
         }
 
+        // A video played to its end: continue with the queue, unless auto play is off
+        private void PlayAfterVideoEnded()
+        {
+            if (Settings.Default.QueueAutoPlay)
+                PlayNextInQueue();
+            else
+                ShowCover(Cover.End);
+        }
+
+        // The end of the queue: starts again if repeat is on
+        private void PlayAfterQueueEnded()
+        {
+            var index = PlaybackQueue.GetRepeatIndex();
+            if (index >= 0)
+                PlayQueueItem(index);
+            else
+                ShowCover(Cover.End);
+        }
+
         // Plays the item after the current one, loading the next page of the feed first if the loaded part has ended
         private void PlayNextInQueue()
         {
@@ -302,7 +360,7 @@ namespace YouTube.Views
 
             if (PlaybackQueue.NextUrl == null)
             {
-                ShowCover(Cover.End);
+                PlayAfterQueueEnded();
                 return;
             }
 
@@ -319,15 +377,15 @@ namespace YouTube.Views
                 if (index >= 0)
                     PlayQueueItem(index);
                 else
-                    ShowCover(Cover.End);
+                    PlayAfterQueueEnded();
             });
         }
 
         private void PlayPreviousInQueue()
         {
-            var index = video != null ? PlaybackQueue.IndexOf(video.VideoId) : -1;
-            if (index > 0)
-                PlayQueueItem(index - 1);
+            var index = PlaybackQueue.GetPreviousIndex();
+            if (index >= 0)
+                PlayQueueItem(index);
             else if (player.HasVideo)
                 player.Position = 0;
         }
@@ -1166,40 +1224,62 @@ namespace YouTube.Views
             foreach (var item in related) item.Refresh();
         }
 
+        private int shownCurrentIndex = -1; // the current item the queue list was last scrolled to
+
+        // Updates the list to the queue: items are added, removed and moved rather than all replaced,
+        // so the scroll position stays
         private void RenderQueue()
         {
-            queue.Clear();
+            var items = PlaybackQueue.Items;
 
-            for (int i = 0; i < PlaybackQueue.Items.Count; i++)
+            for (int i = queue.Count - 1; i >= 0; i--)
             {
-                queue.Add(new VideoItem(PlaybackQueue.Items[i])
+                if (!items.Contains(queue[i].Entry)) queue.RemoveAt(i);
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (i < queue.Count && ReferenceEquals(queue[i].Entry, items[i])) continue;
+
+                var found = -1;
+                for (int j = i + 1; j < queue.Count; j++)
                 {
-                    Number = i + 1,
-                    IsCurrent = i == PlaybackQueue.CurrentIndex
-                });
+                    if (ReferenceEquals(queue[j].Entry, items[i]))
+                    {
+                        found = j;
+                        break;
+                    }
+                }
+
+                if (found >= 0)
+                    queue.Move(found, i);
+                else
+                    queue.Insert(i, new VideoItem(items[i]));
+            }
+
+            for (int i = 0; i < queue.Count; i++)
+            {
+                queue[i].Number = i + 1;
+                queue[i].IsCurrent = i == PlaybackQueue.CurrentIndex;
             }
 
             QueueTab.Header = queue.Count > 0 ? "Queue (" + queue.Count + ")" : "Queue";
             QueueEmpty.Visibility = queue.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            if (PlaybackQueue.CurrentIndex >= 0 && PlaybackQueue.CurrentIndex < queue.Count)
-                QueueList.ScrollIntoView(queue[PlaybackQueue.CurrentIndex]);
+            // another video is playing: show it, when the queue is what's shown
+            if (PlaybackQueue.CurrentIndex != shownCurrentIndex)
+            {
+                shownCurrentIndex = PlaybackQueue.CurrentIndex;
+                if (QueueTab.IsSelected) ScrollQueueToCurrent();
+            }
 
             UpdateQueueFooter();
         }
 
         private void UpdateQueueFooter()
         {
-            var canLoad = PlaybackQueue.NextUrl != null;
-
-            QueueLoadMore.Visibility = canLoad && !loadingQueueMore ? Visibility.Visible : Visibility.Collapsed;
             QueueLoading.Visibility = loadingQueueMore ? Visibility.Visible : Visibility.Collapsed;
             QueueClear.Visibility = queue.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private void QueueLoadMore_Click(object sender, RoutedEventArgs e)
-        {
-            LoadMoreQueue(null);
         }
 
         private void QueueClear_Click(object sender, RoutedEventArgs e)
@@ -1207,6 +1287,219 @@ namespace YouTube.Views
             loadingQueueMore = false;
             PlaybackQueue.Clear();
         }
+
+        private void SidebarTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // not the selection changes of lists inside the tabs
+            if (e.OriginalSource != SidebarTabs || !QueueTab.IsSelected) return;
+
+            ScrollQueueToCurrent();
+        }
+
+        // Scrolls the queue so that the playing item is in the middle, once the list is laid out
+        private void ScrollQueueToCurrent()
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, (Action)delegate
+            {
+                var index = PlaybackQueue.CurrentIndex;
+                if (index < 0 || index >= queue.Count) return;
+
+                var container = QueueList.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
+                var viewer = FindScrollViewer(QueueList);
+                if (container == null || viewer == null || !viewer.IsVisible) return;
+
+                var top = container.TranslatePoint(new Point(0, 0), viewer).Y + viewer.VerticalOffset;
+                viewer.ScrollToVerticalOffset(Math.Max(0, top - (viewer.ViewportHeight - container.ActualHeight) / 2));
+            });
+        }
+
+        private static ScrollViewer FindScrollViewer(DependencyObject parent)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                var viewer = child as ScrollViewer ?? FindScrollViewer(child);
+                if (viewer != null) return viewer;
+            }
+
+            return null;
+        }
+
+        #region Queue buttons
+
+        private void QueueAutoPlay_Click(object sender, RoutedEventArgs e)
+        {
+            Settings.Default.QueueAutoPlay = QueueAutoPlayButton.IsChecked == true;
+            Settings.Default.Save();
+        }
+
+        private void QueueRepeat_Click(object sender, RoutedEventArgs e)
+        {
+            PlaybackQueue.Repeat = QueueRepeatButton.IsChecked == true;
+            Settings.Default.QueueRepeat = PlaybackQueue.Repeat;
+            Settings.Default.Save();
+        }
+
+        private void QueueShuffle_Click(object sender, RoutedEventArgs e)
+        {
+            PlaybackQueue.Shuffle = QueueShuffleButton.IsChecked == true;
+            Settings.Default.QueueShuffle = PlaybackQueue.Shuffle;
+            Settings.Default.Save();
+        }
+
+        #endregion
+
+        #region Loading more on scroll
+
+        private const double QueueLoadDistance = 300; // DIPs left to scroll when the next page is loaded
+
+        private void QueueList_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.ViewportHeight <= 0 || loadingQueueMore || PlaybackQueue.NextUrl == null) return;
+
+            if (e.ExtentHeight - (e.VerticalOffset + e.ViewportHeight) < QueueLoadDistance)
+                LoadMoreQueue(null);
+        }
+
+        #endregion
+
+        #region Reordering
+
+        private VideoItem dragItem; // the item being dragged by its grabber
+        private int dragFrom;
+        private int dropIndex; // the item it's dropped before (queue.Count = at the end)
+        private double dragY; // pointer position in the list
+        private DispatcherTimer dragScrollTimer;
+
+        private const double DragScrollZone = 36; // DIPs at the top and bottom of the list that scroll it while dragging
+
+        private void QueueList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            DependencyObject element = e.OriginalSource as DependencyObject;
+            var onGrip = false;
+
+            while (element != null && element != QueueList)
+            {
+                var fe = element as FrameworkElement;
+                if (fe != null && fe.Name == "Grip") onGrip = true;
+
+                var container = element as ListBoxItem;
+                if (container != null)
+                {
+                    if (!onGrip) return;
+
+                    dragItem = QueueList.ItemContainerGenerator.ItemFromContainer(container) as VideoItem;
+                    dragFrom = dragItem != null ? queue.IndexOf(dragItem) : -1;
+                    if (dragFrom < 0)
+                    {
+                        dragItem = null;
+                        return;
+                    }
+
+                    dropIndex = dragFrom;
+                    dragY = e.GetPosition(QueueList).Y;
+                    QueueList.CaptureMouse();
+                    QueueList.Cursor = Cursors.SizeNS;
+                    e.Handled = true;
+
+                    dragScrollTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(30) };
+                    dragScrollTimer.Tick += DragScrollTimer_Tick;
+                    dragScrollTimer.Start();
+                    return;
+                }
+
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+            }
+        }
+
+        private void QueueList_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (dragItem == null) return;
+
+            dragY = e.GetPosition(QueueList).Y;
+            UpdateDropMarker();
+            e.Handled = true;
+        }
+
+        private void QueueList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (dragItem == null) return;
+
+            EndQueueDrag(true);
+            e.Handled = true;
+        }
+
+        private void DragScrollTimer_Tick(object sender, EventArgs e)
+        {
+            var viewer = FindScrollViewer(QueueList);
+            if (viewer == null) return;
+
+            var speed = 0.0;
+            if (dragY < DragScrollZone)
+                speed = -(DragScrollZone - dragY) / 2;
+            else if (dragY > QueueList.ActualHeight - DragScrollZone)
+                speed = (dragY - (QueueList.ActualHeight - DragScrollZone)) / 2;
+
+            if (speed == 0) return;
+
+            viewer.ScrollToVerticalOffset(Math.Max(0, Math.Min(viewer.ScrollableHeight, viewer.VerticalOffset + speed)));
+            viewer.UpdateLayout();
+            UpdateDropMarker();
+        }
+
+        // Finds where the dragged item would go from the pointer position and shows it with a line
+        private void UpdateDropMarker()
+        {
+            var markerY = 0.0;
+            dropIndex = queue.Count;
+
+            for (int i = 0; i < queue.Count; i++)
+            {
+                var container = QueueList.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement;
+                if (container == null) continue;
+
+                var top = container.TranslatePoint(new Point(0, 0), QueueList).Y;
+                markerY = top + container.ActualHeight;
+
+                if (dragY < top + container.ActualHeight / 2)
+                {
+                    dropIndex = i;
+                    markerY = top;
+                    break;
+                }
+            }
+
+            // dropped where it is: nothing to show
+            var target = dropIndex > dragFrom ? dropIndex - 1 : dropIndex;
+            if (target == dragFrom)
+            {
+                QueueDropMarker.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            markerY = Math.Max(1, Math.Min(QueueList.ActualHeight - 1, markerY));
+            QueueDropMarker.Margin = new Thickness(6, markerY - 1, 6, 0);
+            QueueDropMarker.Visibility = Visibility.Visible;
+        }
+
+        private void EndQueueDrag(bool drop)
+        {
+            if (dragItem == null) return;
+
+            var from = dragFrom;
+            var to = dropIndex > dragFrom ? dropIndex - 1 : dropIndex;
+
+            dragItem = null;
+            dragScrollTimer.Stop();
+            dragScrollTimer = null;
+            QueueDropMarker.Visibility = Visibility.Collapsed;
+            QueueList.ClearValue(FrameworkElement.CursorProperty);
+            QueueList.ReleaseMouseCapture();
+
+            if (drop) PlaybackQueue.Move(from, to);
+        }
+
+        #endregion
 
         #endregion
     }

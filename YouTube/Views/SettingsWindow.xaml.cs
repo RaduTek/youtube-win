@@ -52,6 +52,12 @@ namespace YouTube.Views
             PlayInBrowseCheck.IsChecked = Settings.Default.PlayInBrowse;
             LargeControlsCheck.IsChecked = Settings.Default.LargePlayerControls;
 
+            var mode = PlaybackQueue.ParseMode(Settings.Default.QueueMode).ToString();
+            foreach (ComboBoxItem item in QueueModeBox.Items)
+            {
+                if ((string)item.Tag == mode) QueueModeBox.SelectedItem = item;
+            }
+
             DownloadFolderText.Text = Settings.Default.DownloadFolder;
             DownloadBeforePlayCheck.IsChecked = Settings.Default.DownloadBeforePlay;
         }
@@ -109,6 +115,7 @@ namespace YouTube.Views
             Settings.Default.AutoPlayVideo = AutoPlayCheck.IsChecked == true;
             Settings.Default.PlayInBrowse = PlayInBrowseCheck.IsChecked == true;
             Settings.Default.LargePlayerControls = LargeControlsCheck.IsChecked == true;
+            Settings.Default.QueueMode = (string)((ComboBoxItem)QueueModeBox.SelectedItem).Tag;
             Settings.Default.DownloadFolder = DownloadFolderText.Text.Trim();
             Settings.Default.DownloadBeforePlay = DownloadBeforePlayCheck.IsChecked == true;
 

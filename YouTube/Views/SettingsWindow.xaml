@@ -50,6 +50,17 @@
             </StackPanel>
         </GroupBox>
 
+        <GroupBox Header="Queue">
+            <DockPanel>
+                <TextBlock Text="When playing a video:" VerticalAlignment="Center" Width="110" />
+                <ComboBox x:Name="QueueModeBox" HorizontalAlignment="Left" Width="270">
+                    <ComboBoxItem Tag="Replace" Content="Replace the queue with its list" />
+                    <ComboBoxItem Tag="Append" Content="Add it to the queue" />
+                    <ComboBoxItem Tag="Keep" Content="Leave the queue as it is" />
+                </ComboBox>
+            </DockPanel>
+        </GroupBox>
+
         <GroupBox Header="Downloads">
             <StackPanel>
                 <TextBlock Text="Download folder:" Margin="0,0,0,4" />
