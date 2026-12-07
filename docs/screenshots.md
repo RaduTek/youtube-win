@@ -2,17 +2,21 @@
 
 Here are screenshots of the application, with descriptions of what you can see.
 
-## Browse Window
+## Browse View
 
-![Browse Window](youtube.png)
+![Browse View](youtube.png)
 
-Browse videos by search, or by selecting a feed in the left "Guide" panel. More views will come soon (channel, playlist, favorites and downloads).
+Browse videos by search, or by selecting a feed in the left "Guide" panel. You can add channels and playlists to the guide panel.
 
 To play a video, just click the title.
 
-## Watch Window
+![Now Playing Bar](now_playing_bar_2.png)
 
-![Watch Window](watch.png)
+If you have a video playing in the background, you will see this playback bar on the Browse view. Click the video title/thumbnail or the switch view button at the top to go to it.
+
+## Watch View
+
+![Watch View](watch.png)
 
 When you click on a video title, the app switches into the watch window. You can go back to the Browse window at any time by clicking the upper right corner button.
 
@@ -24,36 +28,37 @@ Click on a related video to watch it.
 
 ## Settings Window
 
-![Settings General Page](settings1.png)
+![Settings Dialog](settings.png)
 
-- Instance URL: This is the URL to the server
-- Instance Backend: Shows the detected instance type (BackTube, yt2009, Unknown). Click `Detect` to detect type.
-<!-- - Download video before playing: Check to download the video into your downloads folder, and play it locally without streaming -->
+### Instance
+
+**Instance URL**: This is the URL to the BackTube API server
 
 ### Video Player
 
-![Settings Video Player Page](settings2.png)
 
-**Video Quality:** Select the streaming quality and the default player for watching videos.
+**Preferred Quality**: Select the streaming quality and the default player for watching videos.
 
-When using BackTube, all quality levels are available. For yt2009, only 720p and 360p are available, selecting other options will choose the next lowest quality (1080p -> 720p, 480p -> 360p).
+**Start playing videos when opened**: Play videos when you click on them, otherwise you have to click the play button in the Watch view
 
-If Windows Media Player is selected, it will be launched automatically, optionally in full screen mode.
+#### Useful for tablets:
 
-If Custom is selected, you have to specify a path to an executable, and the video file or URL will be the 1st and only command-line argument.
+- **Click on the video to play or pause it**
+- **Larger player controls in full screen**
 
-**Auto play videos** - Videos start automatically when selected
+### Downloads
 
-**Use large controls in full screen (for tablets)** - Make playback buttons larger in fullscreen
+**Download folder**: Set the downloads folder. Defaults to `%USERPROFILE%\My Documents\My Videos` on Windows XP, and `%USERPROFILE%\Videos` on Vista and later.
 
-<!-- ### Downloads
+**Save videos as they're playing**: Check to download the video into your downloads folder, and play it locally without streaming 
 
-![Settings Downloads Page](settings3.png)
+### History
 
-Set the downloads folder. Defaults to `%USERPROFILE%\My Documents\My Videos` on Windows XP, and `%USERPROFILE%\Videos` on Vista and later. -->
+Click **Clear History** to clear your watch history.
 
-<!-- ## About Dialog
+### Version
 
-![About Dialog](about.png)
+Currently installed version of the app.
 
-Pretty self-explanatory, isn't it. -->
+- Standalone: you ran the EXE
+- ClickOnce: you installed the app with the ClickOnce manifest and are launching it from the shortcuts

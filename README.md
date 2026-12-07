@@ -1,6 +1,6 @@
 # YouTube for Windows
 
-YouTube desktop client for recreation backends (like [BackTube](https://github.com/RaduTek/BackTube) or [yt2009](https://github.com/ftde0/yt2009))
+YouTube desktop client for recreation backends (tested with my own project [BackTube](https://github.com/RaduTek/BackTube))
 
 ![Screenshot of application](docs/overview.png)
 
@@ -12,16 +12,16 @@ YouTube desktop client for recreation backends (like [BackTube](https://github.c
 
 On some 2000s low end devices, like UMPCs, the Flash Player is barely able to play videos in yt2009 at normal frame rate. But those same videos play just fine in a desktop video player application, like Windows Media Player with the right codecs installed.
 
-So this .NET Framework 2.0 application offers a native frontend for the server, using the YouTube Data API v2.0, that's also used by mobile applications.
+So this .NET Framework 3.5 WPF application offers a native frontend for the server, using the YouTube Data API v2.0, that's also used by mobile applications.
 
-New in version 2.0: Browse and watch videos directly in the application, without opening a separate player. Hardware acceleration is supported too.
+New in version 3.0: Overhauled WPF UI that looks and performs better
 
-<!-- ## Features
+## Features
 
-- Search for videos
-- Download videos
-- Queue videos for playback into a temporary playlist
-- Prioritizes downloaded videos over streaming -->
+- Search for videos, playlists, channels
+- Download videos (even as you watch them)
+- Queue videos for playback
+- Prioritizes downloaded videos over streaming
 
 ## How to use
 
@@ -31,10 +31,8 @@ New in version 2.0: Browse and watch videos directly in the application, without
 
 ## Requirements
 
-- .NET Framework 2.0 or higher (3.5 required for ClickOnce installation)
-- Internet Explorer 7 or later (>= 8 is recommended)
-
-(Internet Explorer is used to render the video lists and the video description)
+- .NET Framework 3.5
+- K-Lite Codec Pack (Windows XP and Vista only)
 
 ### Compatibility
 
@@ -49,3 +47,4 @@ Videos are downloaded and read by the app itself, then decoded and shown with th
 - Samsung Q1 Ultra (Intel A100 and A110): Play videos smoothly in 360p only
 - Eee PC 901 (Intel Atom N270): Play videos smoothly in 480p, sometimes 720p (especially with Super Hybrid Engine / overclock)
 - Sony VAIO P (Intel Atom Z540 - GMA 500 / Poulsbo US15W): Play videos smoothly in 1080p with hardware acceleration (working in Windows 7 out-of-box) - CPU usage at 20-30%.
+- Cheap Atom Windows 8 tablet (Intel Atom z3735G): Play videos smoothly in 1080p with hardware acceleration
