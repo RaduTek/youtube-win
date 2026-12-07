@@ -20,7 +20,8 @@ namespace YouTube.Views
 
         // browse page: the parameter is a PlaylistItem / the name of a channel tab (ChannelTab)
         public static readonly RoutedUICommand OpenPlaylist = new RoutedUICommand("Open Playlist", "OpenPlaylist", typeof(VideoCommands));
-        public static readonly RoutedUICommand OpenChannelTab = new RoutedUICommand("Open Channel Tab", "OpenChannelTab", typeof(VideoCommands));
+        public static readonly RoutedUICommand OpenChannelItem = new RoutedUICommand("Open Channel", "OpenChannelItem", typeof(VideoCommands)); // the parameter is a ChannelItem
+        public static readonly RoutedUICommand OpenChannelTab =new RoutedUICommand("Open Channel Tab", "OpenChannelTab", typeof(VideoCommands));
 
         public static readonly RoutedUICommand DownloadCancel = new RoutedUICommand("Cancel", "DownloadCancel", typeof(VideoCommands));
         public static readonly RoutedUICommand DownloadRetry = new RoutedUICommand("Retry", "DownloadRetry", typeof(VideoCommands));
@@ -300,6 +301,51 @@ namespace YouTube.Views
         public static string FormatVideoCount(int count)
         {
             return count == 1 ? "1 video" : count.ToString("N0") + " videos";
+        }
+    }
+
+    /// <summary>
+    /// A channel in a browse page (channel search results)
+    /// </summary>
+    public class ChannelItem
+    {
+        public ChannelItem(Entry entry)
+        {
+            Entry = entry;
+        }
+
+        public Entry Entry { get; private set; }
+
+        public string ChannelId
+        {
+            get { return VideoDetails.GetChannelId(Entry); }
+        }
+
+        public string Title
+        {
+            get { return !string.IsNullOrEmpty(Entry.Title) ? Entry.Title : (Entry.Author != null ? Entry.Author.Title : ""); }
+        }
+
+        public string Description
+        {
+            get { return (Entry.Content ?? "").Replace("\r", " ").Replace("\n", " "); }
+        }
+
+        public string ThumbnailUrl
+        {
+            get { return Entry.Thumbnail != null ? Entry.Thumbnail.Url : null; }
+        }
+
+        // empty when the server doesn't know (search results often carry no counts)
+        public string SubscribersText
+        {
+            get
+            {
+                var count = Entry.Statistics != null ? Entry.Statistics.SubscriberCount : 0;
+                if (count <= 0) return "";
+
+                return count == 1 ? "1 subscriber" : count.ToString("N0") + " subscribers";
+            }
         }
     }
 

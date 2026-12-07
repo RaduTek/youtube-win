@@ -27,7 +27,8 @@ namespace YouTube.Views
         {
             Videos,
             NumberedVideos, // playlist page
-            Playlists // channel Playlists tab
+            Playlists, // channel Playlists tab, playlist search
+            Channels // channel search
         }
 
         // A feed (standard or local, by guide name), a search, a channel tab or a playlist, for the back history
@@ -37,11 +38,13 @@ namespace YouTube.Views
             public string Name; // feed name, search query, channel id or playlist id
             public string Title; // channel or playlist title
             public ChannelTab Tab; // channel pages
+            public SearchFilters Filters; // searches
 
             public override bool Equals(object obj)
             {
                 var other = obj as BrowseLocation;
-                return other != null && other.Kind == Kind && other.Name == Name && other.Tab == Tab;
+                return other != null && other.Kind == Kind && other.Name == Name && other.Tab == Tab
+                    && (Filters == null ? other.Filters == null : Filters.SameAs(other.Filters));
             }
 
             public override int GetHashCode()
@@ -75,9 +78,16 @@ namespace YouTube.Views
 
         private Feed playlistFeed; // first page of the shown playlist, for its title and owner
 
+        // the filter controls are being set from the location, not by the user
+        private bool updatingFilters = true;
+
+        // whether the filters are shown, kept while the program runs
+        private static bool filtersShown;
+
         public BrowseView()
         {
             InitializeComponent();
+            updatingFilters = false;
 
             Results.ItemsSource = items;
             ApplyLayout(LoadLayout());
@@ -108,6 +118,11 @@ namespace YouTube.Views
             {
                 var playlist = (PlaylistItem)e.Parameter;
                 OpenPlaylist(playlist.PlaylistId, playlist.Title);
+            }));
+            CommandBindings.Add(new CommandBinding(VideoCommands.OpenChannelItem, (s, e) =>
+            {
+                var channel = (ChannelItem)e.Parameter;
+                OpenChannel(channel.ChannelId, channel.Title);
             }));
             CommandBindings.Add(new CommandBinding(VideoCommands.OpenChannelTab, (s, e) =>
                 SelectChannelTab((ChannelTab)Enum.Parse(typeof(ChannelTab), (string)e.Parameter))));
@@ -142,7 +157,8 @@ namespace YouTube.Views
             MainWindow.Instance.ShowBrowse();
             MainWindow.Instance.SetSearchText(query);
 
-            Navigate(new BrowseLocation { Kind = LocationKind.Search, Name = query });
+            // a new search starts with the default filters
+            Navigate(new BrowseLocation { Kind = LocationKind.Search, Name = query, Filters = new SearchFilters() });
         }
 
         public void ShowDownloads()
@@ -222,7 +238,15 @@ namespace YouTube.Views
                 case LocationKind.Search:
                     SetGuideSelection(null);
                     MainWindow.Instance.SetSearchText(target.Name);
-                    LoadFeed(GDataClient.SearchUrl(target.Name), new BrowseHeader { Text = "Search results for ", BoldText = target.Name });
+                    {
+                        var filters = target.Filters ?? new SearchFilters();
+                        var kind = filters.Type == SearchType.Channels ? ListKind.Channels
+                            : filters.Type == SearchType.Playlists ? ListKind.Playlists
+                            : ListKind.Videos;
+
+                        LoadFeed(GDataClient.SearchUrl(target.Name, filters),
+                            new BrowseHeader { Text = "Search results for ", BoldText = target.Name }, kind, null);
+                    }
                     break;
 
                 case LocationKind.Channel:
@@ -280,12 +304,126 @@ namespace YouTube.Views
             ChannelHeader.Visibility = location != null && location.Kind == LocationKind.Channel
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            var search = location != null && location.Kind == LocationKind.Search;
+            SearchBar.Visibility = search ? Visibility.Visible : Visibility.Collapsed;
+            if (search) UpdateSearchBar();
+
             PlaylistActions.Visibility = playlist ? Visibility.Visible : Visibility.Collapsed;
             LayoutButtons.Visibility = playlist ? Visibility.Collapsed : Visibility.Visible;
 
             BrowseItemsPanel.SetLayout(Results, playlist ? BrowseLayout.Playlist : userLayout);
 
             if (playlist) UpdatePlaylistSave();
+        }
+
+        #endregion
+
+        #region Search filters
+
+        // shows the type and filters of the search location in the search bar
+        private void UpdateSearchBar()
+        {
+            var filters = location.Filters ?? new SearchFilters();
+
+            updatingFilters = true;
+            try
+            {
+                VideosSearchButton.IsChecked = filters.Type == SearchType.Videos;
+                ChannelsSearchButton.IsChecked = filters.Type == SearchType.Channels;
+                PlaylistsSearchButton.IsChecked = filters.Type == SearchType.Playlists;
+
+                SelectByTag(OrderByBox, filters.OrderBy);
+                SelectByTag(TimeBox, filters.Time);
+                SelectByTag(DurationBox, filters.Duration);
+                SelectByTag(CategoryBox, filters.Category);
+                HDBox.IsChecked = filters.HD;
+                CaptionsBox.IsChecked = filters.Captions;
+                CreativeCommonsBox.IsChecked = filters.CreativeCommons;
+                ThreeDBox.IsChecked = filters.ThreeD;
+                PaidBox.IsChecked = filters.PaidContent;
+            }
+            finally
+            {
+                updatingFilters = false;
+            }
+
+            // the server filters video searches only
+            var videos = filters.Type == SearchType.Videos;
+            FiltersToggle.Visibility = videos ? Visibility.Visible : Visibility.Collapsed;
+            FiltersPanel.Visibility = videos && filtersShown ? Visibility.Visible : Visibility.Collapsed;
+            FiltersToggle.Content = filtersShown ? "Hide filters" : (filters.IsDefault ? "Show filters" : "Show filters (active)");
+        }
+
+        private static void SelectByTag(ComboBox box, string tag)
+        {
+            foreach (ComboBoxItem item in box.Items)
+            {
+                if ((string)item.Tag == (tag ?? ""))
+                {
+                    box.SelectedItem = item;
+                    return;
+                }
+            }
+
+            box.SelectedIndex = 0;
+        }
+
+        private static string TagOf(ComboBox box)
+        {
+            var item = box.SelectedItem as ComboBoxItem;
+            return item != null ? (string)item.Tag : "";
+        }
+
+        // runs the search again with other filters
+        private void SearchWith(SearchFilters filters)
+        {
+            if (location == null || location.Kind != LocationKind.Search) return;
+
+            Navigate(new BrowseLocation { Kind = LocationKind.Search, Name = location.Name, Filters = filters });
+        }
+
+        private void SearchType_Checked(object sender, RoutedEventArgs e)
+        {
+            if (updatingFilters || location == null || location.Kind != LocationKind.Search) return;
+
+            var type = (SearchType)Enum.Parse(typeof(SearchType), (string)((FrameworkElement)sender).Tag);
+            var filters = (location.Filters ?? new SearchFilters()).Clone();
+            if (filters.Type == type) return;
+
+            filters.Type = type;
+            SearchWith(filters);
+        }
+
+        private void FiltersToggle_Click(object sender, RoutedEventArgs e)
+        {
+            filtersShown = !filtersShown;
+            UpdateSearchBar();
+        }
+
+        private void Filter_Changed(object sender, RoutedEventArgs e)
+        {
+            if (updatingFilters || location == null || location.Kind != LocationKind.Search) return;
+
+            var filters = (location.Filters ?? new SearchFilters()).Clone();
+            filters.OrderBy = TagOf(OrderByBox);
+            filters.Time = TagOf(TimeBox);
+            filters.Duration = TagOf(DurationBox);
+            filters.Category = TagOf(CategoryBox);
+            filters.HD = HDBox.IsChecked == true;
+            filters.Captions = CaptionsBox.IsChecked == true;
+            filters.CreativeCommons = CreativeCommonsBox.IsChecked == true;
+            filters.ThreeD = ThreeDBox.IsChecked == true;
+            filters.PaidContent = PaidBox.IsChecked == true;
+
+            SearchWith(filters);
+        }
+
+        private void FiltersReset_Click(object sender, RoutedEventArgs e)
+        {
+            if (location == null || location.Kind != LocationKind.Search) return;
+
+            var filters = new SearchFilters { Type = (location.Filters ?? new SearchFilters()).Type };
+            SearchWith(filters);
         }
 
         #endregion
@@ -394,7 +532,12 @@ namespace YouTube.Views
             nextUrl = next;
 
             if (feedEntries.Count == 0)
-                items.Add(new BrowseHeader { Text = listKind == ListKind.Playlists ? "No playlists." : "No videos." });
+                items.Add(new BrowseHeader
+                {
+                    Text = listKind == ListKind.Playlists ? "No playlists."
+                        : listKind == ListKind.Channels ? "No channels."
+                        : "No videos."
+                });
 
             for (var i = 0; i < feedEntries.Count; i++)
                 items.Add(CreateItem(feedEntries[i], i));
@@ -410,6 +553,8 @@ namespace YouTube.Views
             {
                 case ListKind.Playlists:
                     return new PlaylistItem(entry);
+                case ListKind.Channels:
+                    return new ChannelItem(entry);
                 case ListKind.NumberedVideos:
                     return new VideoItem(entry) { Number = index + 1 };
                 default:

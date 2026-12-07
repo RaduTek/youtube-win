@@ -153,6 +153,7 @@
     <Compile Include="Controls\SeekBar.cs" />
     <Compile Include="Controls\Thumbnail.cs" />
     <Compile Include="Api\GDataClient.cs" />
+    <Compile Include="Api\SearchFilters.cs" />
     <Compile Include="Api\StreamSelector.cs" />
     <Compile Include="Data\Data.cs" />
     <Compile Include="Data\Entry.cs" />

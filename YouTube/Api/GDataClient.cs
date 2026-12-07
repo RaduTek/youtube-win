@@ -95,6 +95,33 @@ namespace YouTube.Api
             return BuildUrl("feeds/api/videos", "q", query);
         }
 
+        /// <summary>
+        /// Search of videos, channels or playlists (by the filters' type), with the filters that apply to it
+        /// </summary>
+        public static string SearchUrl(string query, SearchFilters filters)
+        {
+            if (filters == null) return SearchUrl(query);
+
+            string path;
+            switch (filters.Type)
+            {
+                case SearchType.Channels:
+                    path = "feeds/api/channels";
+                    break;
+                case SearchType.Playlists:
+                    path = "feeds/api/playlists/snippets";
+                    break;
+                default:
+                    path = "feeds/api/videos";
+                    break;
+            }
+
+            var args = new List<string> { "q", query };
+            args.AddRange(filters.ToQuery());
+
+            return BuildUrl(path, args.ToArray());
+        }
+
         public static string StandardFeedUrl(string feedName)
         {
             return BuildUrl("feeds/api/standardfeeds/" + feedName);

@@ -386,6 +386,86 @@
         </ContentControl>
     </DataTemplate>
 
+    <!-- Channel avatar (channel search results); opens the channel -->
+    <DataTemplate x:Key="ChannelThumb" DataType="{x:Type v:ChannelItem}">
+        <Button Style="{StaticResource ThumbLinkButton}" Command="{x:Static v:VideoCommands.OpenChannelItem}"
+                CommandParameter="{Binding}" ToolTip="{Binding Title}">
+            <Grid Background="#DDDDDD" ClipToBounds="True">
+                <c:Thumbnail Url="{Binding ThumbnailUrl}" DecodeWidth="192" />
+            </Grid>
+        </Button>
+    </DataTemplate>
+
+    <!-- Channels: List (with the description), Tiles and Grid -->
+    <DataTemplate x:Key="BrowseListChannelTemplate" DataType="{x:Type v:ChannelItem}">
+        <Grid MaxWidth="500" Margin="0,5,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="67" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ContentPresenter Width="67" Height="67" VerticalAlignment="Top"
+                              Content="{Binding}" ContentTemplate="{StaticResource ChannelThumb}" />
+
+            <StackPanel Grid.Column="1" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+                <Button Style="{StaticResource TitleLinkButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        FontSize="13" Margin="0,0,0,3" HorizontalAlignment="Left"
+                        Command="{x:Static v:VideoCommands.OpenChannelItem}" CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding SubscribersText}" Margin="0,0,0,3"
+                           Visibility="{Binding SubscribersText, Converter={StaticResource StringToVisibility}}" />
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="28"
+                           Visibility="{Binding Description, Converter={StaticResource StringToVisibility}}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BrowseTileChannelTemplate" DataType="{x:Type v:ChannelItem}">
+        <Grid Height="67" Margin="0,5,0,8" ClipToBounds="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="67" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ContentPresenter Width="67" Height="67" Content="{Binding}" ContentTemplate="{StaticResource ChannelThumb}" />
+
+            <StackPanel Grid.Column="1" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+                <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        Margin="0,0,0,3" Command="{x:Static v:VideoCommands.OpenChannelItem}" CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding SubscribersText}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BrowseGridChannelTemplate" DataType="{x:Type v:ChannelItem}">
+        <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+            <ContentPresenter Width="112" Height="112" HorizontalAlignment="Left" Content="{Binding}"
+                              ContentTemplate="{StaticResource ChannelThumb}" />
+            <StackPanel Height="51" Margin="0,5,0,0">
+                <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        Margin="0,0,0,3" Command="{x:Static v:VideoCommands.OpenChannelItem}" CommandParameter="{Binding}" />
+                <TextBlock Text="{Binding SubscribersText}" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BrowseChannelTemplate" DataType="{x:Type v:ChannelItem}">
+        <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="ContentTemplate" Value="{StaticResource BrowseListChannelTemplate}" />
+                    <Style.Triggers>
+                        <Trigger Property="v:BrowseItemsPanel.Layout" Value="Tiles">
+                            <Setter Property="ContentTemplate" Value="{StaticResource BrowseTileChannelTemplate}" />
+                        </Trigger>
+                        <Trigger Property="v:BrowseItemsPanel.Layout" Value="Grid">
+                            <Setter Property="ContentTemplate" Value="{StaticResource BrowseGridChannelTemplate}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+    </DataTemplate>
+
     <!-- Picks the video template of the layout the list is in -->
     <DataTemplate x:Key="BrowseVideoTemplate" DataType="{x:Type v:VideoItem}">
         <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
@@ -658,6 +738,7 @@
         <t:TypeTemplate Type="{x:Type v:BrowseSection}" Template="{StaticResource BrowseSectionTemplate}" />
         <t:TypeTemplate Type="{x:Type v:BrowseText}" Template="{StaticResource BrowseTextTemplate}" />
         <t:TypeTemplate Type="{x:Type v:PlaylistItem}" Template="{StaticResource BrowsePlaylistTemplate}" />
+        <t:TypeTemplate Type="{x:Type v:ChannelItem}" Template="{StaticResource BrowseChannelTemplate}" />
         <t:TypeTemplate Type="{x:Type v:LoadMoreItem}" Template="{StaticResource LoadMoreTemplate}" />
     </t:TypeTemplateSelector>
 </ResourceDictionary>

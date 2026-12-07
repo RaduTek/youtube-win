@@ -82,10 +82,15 @@ namespace YouTube.Views
         private static bool IsCell(UIElement child)
         {
             var presenter = child as ContentPresenter;
-            if (presenter != null) return presenter.Content is VideoItem || presenter.Content is PlaylistItem;
+            if (presenter != null) return IsCellItem(presenter.Content);
 
             var element = child as FrameworkElement;
-            return element != null && (element.DataContext is VideoItem || element.DataContext is PlaylistItem);
+            return element != null && IsCellItem(element.DataContext);
+        }
+
+        private static bool IsCellItem(object item)
+        {
+            return item is VideoItem || item is PlaylistItem || item is ChannelItem;
         }
 
         protected override Size MeasureOverride(Size availableSize)
