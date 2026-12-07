@@ -1109,4 +1109,15 @@
         <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="False" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource PlainListBoxItem}" />
     </Style>
+
+    <!-- Sidebar lists: the padding is part of the scrolled content (a ListBox's own Padding stays fixed around the scrolling area) -->
+    <Style x:Key="SidebarListBox" TargetType="ListBox" BasedOn="{StaticResource PlainListBox}">
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <StackPanel Margin="6,6,6,0" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

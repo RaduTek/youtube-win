@@ -221,7 +221,7 @@
             </TabControl.Resources>
             <TabItem Header="Related">
                 <Grid Background="{StaticResource SidebarBackgroundBrush}">
-                    <ListBox x:Name="RelatedList" Style="{StaticResource PlainListBox}" Padding="6,6,6,0"
+                    <ListBox x:Name="RelatedList" Style="{StaticResource SidebarListBox}"
                              ItemTemplate="{StaticResource RelatedVideoTemplate}" />
                     <Control x:Name="RelatedLoading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
                              Foreground="#CCCCCC" Visibility="Collapsed" />
@@ -249,7 +249,7 @@
                         </Grid>
                     </Border>
                     <Grid>
-                        <ListBox x:Name="QueueList" Style="{StaticResource PlainListBox}" Padding="6,6,6,0"
+                        <ListBox x:Name="QueueList" Style="{StaticResource SidebarListBox}"
                                  ItemTemplate="{StaticResource QueueItemTemplate}" />
                         <TextBlock x:Name="QueueEmpty" Style="{StaticResource MessageText}" Foreground="{StaticResource TextOnDarkBrush}"
                                    Text="The queue is empty. Add videos with the + button on their thumbnails." TextWrapping="Wrap"
