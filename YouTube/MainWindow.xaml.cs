@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,7 +23,11 @@ namespace YouTube
             SetHeaderTheme(false);
 
             DownloadManager.Changed += delegate { UpdateDownloadsButton(); };
-            Browse.HistoryChanged += delegate { UpdateBackButton(); };
+            BrowseFrame.Navigating += BrowseFrame_Navigating;
+            BrowseFrame.Navigated += BrowseFrame_Navigated;
+            Guide.FeedClicked += SelectFeed;
+            Guide.PlaylistClicked += OpenPlaylist;
+            Guide.ChannelClicked += OpenChannel;
             Watch.HistoryChanged += delegate { UpdateBackButton(); };
             Watch.HasVideoChanged += delegate { UpdateSwitchButton(); };
 
@@ -60,7 +64,8 @@ namespace YouTube
         {
             if (IsWatchVisible) return;
 
-            Browse.Visibility = Visibility.Collapsed;
+            BrowseFrame.Visibility = Visibility.Collapsed;
+            Guide.Visibility = Visibility.Collapsed;
             Watch.Visibility = Visibility.Visible;
             SetHeaderTheme(true);
             UpdateBackButton();
@@ -77,7 +82,8 @@ namespace YouTube
             Watch.OnHiding();
 
             Watch.Visibility = Visibility.Collapsed;
-            Browse.Visibility = Visibility.Visible;
+            BrowseFrame.Visibility = Visibility.Visible;
+            Guide.Visibility = Visibility.Visible;
             SetHeaderTheme(false);
             UpdateBackButton();
             UpdateTitle();
@@ -97,6 +103,94 @@ namespace YouTube
         {
             var title = IsWatchVisible ? Watch.VideoTitle : null;
             Title = string.IsNullOrEmpty(title) ? "YouTube" : title + " - YouTube";
+        }
+
+        #endregion
+
+        #region Browse navigation
+
+        // the page is shown in the browse frame; the pages left are kept by the frame, for going back to them
+
+        public void SelectFeed(string feedName)
+        {
+            Navigate(new Views.FeedPage(feedName));
+        }
+
+        public void SearchFor(string query)
+        {
+            SetSearchText(query);
+            Navigate(new Views.SearchPage(query));
+        }
+
+        /// <summary>
+        /// Channel page of the channel of a video
+        /// </summary>
+        public void OpenChannel(Data.Entry video)
+        {
+            if (video.Author == null) return;
+
+            OpenChannel(Views.VideoDetails.GetChannelId(video), video.Author.Title);
+        }
+
+        public void OpenChannel(string channelId, string title)
+        {
+            if (string.IsNullOrEmpty(channelId)) return;
+
+            Navigate(new Views.ChannelPage(channelId, title));
+        }
+
+        public void OpenPlaylist(string playlistId, string title)
+        {
+            if (string.IsNullOrEmpty(playlistId)) return;
+
+            Navigate(new Views.PlaylistPage(playlistId, title));
+        }
+
+        private void Navigate(Views.BrowsePage page)
+        {
+            ShowBrowse();
+
+            // the page shown now again doesn't add a history entry
+            var current = BrowseFrame.Content as Views.BrowsePage;
+            if (current != null && current.LocationKey == page.LocationKey) return;
+
+            BrowseFrame.Navigate(page);
+        }
+
+        private System.Windows.Navigation.NavigationMode browseNavigationMode; // of the navigation in progress
+        private Views.BrowsePage leavingPage; // page shown when the navigation started
+
+        // only going back is possible: there are no forward entries to go to
+        private void BrowseFrame_Navigating(object sender, System.Windows.Navigation.NavigatingCancelEventArgs e)
+        {
+            if (e.NavigationMode == System.Windows.Navigation.NavigationMode.Forward)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            browseNavigationMode = e.NavigationMode;
+            leavingPage = BrowseFrame.Content as Views.BrowsePage;
+        }
+
+        private void BrowseFrame_Navigated(object sender, System.Windows.Navigation.NavigationEventArgs e)
+        {
+            UpdateBackButton();
+
+            var page = e.Content as Views.BrowsePage;
+            if (page == null) return;
+
+            Guide.SetSelection(page.GuideKey);
+
+            var search = page as Views.SearchPage;
+            if (search != null) SetSearchText(search.Query);
+
+            // The page left by going back is never shown again. WPF can't remove forward entries (the journal drops
+            // them with the next navigation), so what the page holds is released now.
+            if (browseNavigationMode == System.Windows.Navigation.NavigationMode.Back && leavingPage != null && leavingPage != page)
+                leavingPage.Release();
+
+            leavingPage = null;
         }
 
         #endregion
@@ -150,7 +244,7 @@ namespace YouTube
 
         private void UpdateBackButton()
         {
-            BackButton.IsEnabled = IsWatchVisible ? Watch.CanGoBack : Browse.CanGoBack;
+            BackButton.IsEnabled = IsWatchVisible ? Watch.CanGoBack : BrowseFrame.CanGoBack;
         }
 
         // only visible while downloads are waiting or in progress
@@ -174,8 +268,8 @@ namespace YouTube
         {
             if (IsWatchVisible)
                 Watch.GoBack();
-            else
-                Browse.GoBack();
+            else if (BrowseFrame.CanGoBack)
+                BrowseFrame.GoBack();
         }
 
         private void Search()
@@ -183,7 +277,7 @@ namespace YouTube
             var query = SearchText.Text.Trim();
             if (query.Length == 0) return;
 
-            Browse.Search(query);
+            SearchFor(query);
             ReleaseTextFocus();
         }
 
@@ -246,7 +340,7 @@ namespace YouTube
 
         private void DownloadsButton_Click(object sender, RoutedEventArgs e)
         {
-            Browse.ShowDownloads();
+            SelectFeed("internal_downloads");
         }
 
         private void PlayerSizeButton_Click(object sender, RoutedEventArgs e)
@@ -288,7 +382,8 @@ namespace YouTube
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, (Action)DownloadManager.ResumeSaved);
 
             // the default feed is loaded even when starting on a video, for switching to Browse
-            Browse.Start();
+            Guide.Render();
+            SelectFeed("most_popular");
 
             if (App.StartVideoId != null)
                 Watch.LoadVideo(App.StartVideoId);

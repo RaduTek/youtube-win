@@ -1,0 +1,46 @@
+<UserControl x:Class="YouTube.Views.GuideView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:YouTube.Controls"
+             xmlns:t="clr-namespace:YouTube.Themes"
+             Width="150">
+    <Border Background="{StaticResource GuideBackgroundBrush}">
+        <ScrollViewer Style="{StaticResource ContentScrollViewer}">
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="Explore" Style="{StaticResource GuideHeader}" />
+                <c:GuideButton FeedName="most_popular" Content="Most Popular" Click="Guide_Click"
+                               Icon="{t:Icon FeedFavorites}" CheckedIcon="{t:Icon FeedFavorites_Selected}" />
+                <c:GuideButton FeedName="recently_featured" Content="Recently Featured" Click="Guide_Click"
+                               Icon="{t:Icon FeedTrending}" CheckedIcon="{t:Icon FeedTrending_Selected}" />
+
+                <TextBlock Text="Categories" Style="{StaticResource GuideHeader}" />
+                <c:GuideButton FeedName="most_popular_Music" Content="Music" Click="Guide_Click"
+                               Icon="{t:Icon FeedMusic}" CheckedIcon="{t:Icon FeedMusic_Selected}" />
+                <c:GuideButton FeedName="most_popular_Film" Content="Films and Animation" Click="Guide_Click"
+                               Icon="{t:Icon FeedFilm}" CheckedIcon="{t:Icon FeedFilm_Selected}" />
+                <c:GuideButton FeedName="most_popular_Games" Content="Gaming" Click="Guide_Click"
+                               Icon="{t:Icon FeedGadgets}" CheckedIcon="{t:Icon FeedGadgets_Selected}" />
+                <c:GuideButton FeedName="most_popular_Animals" Content="Pets &amp; Animals" Click="Guide_Click"
+                               Icon="{t:Icon FeedPets}" CheckedIcon="{t:Icon FeedPets_Selected}" />
+
+                <TextBlock Text="My YouTube" Style="{StaticResource GuideHeader}" />
+                <c:GuideButton FeedName="internal_history" Content="History" Click="Guide_Click"
+                               Icon="{t:Icon FeedHistory}" CheckedIcon="{t:Icon FeedHistory_Selected}" />
+                <c:GuideButton FeedName="internal_favorites" Content="Favorites" Click="Guide_Click"
+                               Icon="{t:Icon FeedFavorites}" CheckedIcon="{t:Icon FeedFavorites_Selected}" />
+                <c:GuideButton FeedName="internal_downloads" Content="Downloads" Click="Guide_Click"
+                               Icon="{t:Icon FeedDownloads}" CheckedIcon="{t:Icon FeedDownloads_Selected}" />
+
+                <StackPanel x:Name="PlaylistsSection" Visibility="Collapsed">
+                    <TextBlock Text="Playlists" Style="{StaticResource GuideHeader}" />
+                    <StackPanel x:Name="PlaylistsList" />
+                </StackPanel>
+
+                <StackPanel x:Name="SubscriptionsSection" Visibility="Collapsed">
+                    <TextBlock Text="Subscriptions" Style="{StaticResource GuideHeader}" />
+                    <StackPanel x:Name="SubscriptionsList" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

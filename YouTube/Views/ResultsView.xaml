@@ -1,0 +1,55 @@
+<UserControl x:Class="YouTube.Views.ResultsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:YouTube.Controls"
+             xmlns:t="clr-namespace:YouTube.Themes"
+             xmlns:v="clr-namespace:YouTube.Views">
+    <Grid>
+        <!-- the header and the margins are in the scrolled content, so they scroll away with the results -->
+        <ScrollViewer x:Name="ResultsScroller" Style="{StaticResource ContentScrollViewer}"
+                      ScrollChanged="Results_ScrollChanged">
+            <StackPanel Margin="8,0">
+                <!-- what is shown ("Search results for ...") and the layout buttons -->
+                <DockPanel Margin="0,6,0,2">
+                    <!-- page specific buttons (playlist pages: Play all, Save), in place of the layout buttons -->
+                    <ContentPresenter x:Name="ActionsPresenter" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                      Margin="8,0,0,0" Visibility="Collapsed" />
+                    <StackPanel x:Name="LayoutButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <c:SegmentButton x:Name="ListLayoutButton" Tag="{x:Static v:BrowseLayout.List}" ToolTip="List"
+                                         Content="{StaticResource LayoutListIcon}" CornerRadius="3,0,0,3"
+                                         Checked="LayoutButton_Checked" />
+                        <c:SegmentButton x:Name="TilesLayoutButton" Tag="{x:Static v:BrowseLayout.Tiles}" ToolTip="Tiles"
+                                         Content="{StaticResource LayoutTilesIcon}" Margin="-1,0,0,0"
+                                         Checked="LayoutButton_Checked" />
+                        <c:SegmentButton x:Name="GridLayoutButton" Tag="{x:Static v:BrowseLayout.Grid}" ToolTip="Grid"
+                                         Content="{StaticResource LayoutGridIcon}" CornerRadius="0,3,3,0" Margin="-1,0,0,0"
+                                         Checked="LayoutButton_Checked" />
+                    </StackPanel>
+                    <DockPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="HeaderText" DockPanel.Dock="Left" />
+                        <TextBlock x:Name="HeaderInfoText" DockPanel.Dock="Right" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="HeaderBoldText" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </DockPanel>
+
+                <!-- items handle their own clicks: no selection, no keyboard focus (it stays with the player) -->
+                <ItemsControl x:Name="Results" Focusable="False" ItemTemplateSelector="{StaticResource BrowseItemSelector}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <v:BrowseItemsPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Control x:Name="Loading" Style="{StaticResource LoadingSpinner}" Width="16" Height="16"
+                 Visibility="Collapsed" />
+
+        <StackPanel x:Name="ErrorPanel" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="ErrorText" Style="{StaticResource MessageText}" Foreground="#222222" />
+            <Button x:Name="ErrorRetry" Style="{StaticResource LinkButton}" Content="Retry" HorizontalAlignment="Center"
+                    Click="ErrorRetry_Click" />
+        </StackPanel>
+    </Grid>
+</UserControl>

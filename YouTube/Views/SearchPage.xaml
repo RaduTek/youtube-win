@@ -1,0 +1,99 @@
+<v:BrowsePage x:Class="YouTube.Views.SearchPage"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:c="clr-namespace:YouTube.Controls"
+                xmlns:v="clr-namespace:YouTube.Views">
+    <DockPanel>
+        <!-- kind of result, and the filters (shown with the Filters link) -->
+        <Border x:Name="SearchBar" DockPanel.Dock="Top" BorderThickness="0,0,0,1"
+                BorderBrush="{StaticResource SectionBorderBrush}" Background="{StaticResource ChannelHeaderBrush}"
+                SnapsToDevicePixels="True">
+            <StackPanel>
+                <DockPanel Margin="12,6">
+                    <Button x:Name="FiltersToggle" DockPanel.Dock="Right" Style="{StaticResource LinkButton}"
+                            Content="Show filters" VerticalAlignment="Center" Click="FiltersToggle_Click" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <c:SegmentButton x:Name="VideosSearchButton" Style="{StaticResource TextSegmentButton}" Content="Videos"
+                                         Tag="Videos" CornerRadius="3,0,0,3" Checked="SearchType_Checked" />
+                        <c:SegmentButton x:Name="ChannelsSearchButton" Style="{StaticResource TextSegmentButton}" Content="Channels"
+                                         Tag="Channels" Margin="-1,0,0,0" Checked="SearchType_Checked" />
+                        <c:SegmentButton x:Name="PlaylistsSearchButton" Style="{StaticResource TextSegmentButton}" Content="Playlists"
+                                         Tag="Playlists" CornerRadius="0,3,3,0" Margin="-1,0,0,0"
+                                         Checked="SearchType_Checked" />
+                    </StackPanel>
+                </DockPanel>
+
+                <WrapPanel x:Name="FiltersPanel" Margin="12,0,12,8" Visibility="Collapsed">
+                    <StackPanel Margin="0,0,16,6">
+                        <TextBlock Text="Sort by" Margin="0,0,0,2" />
+                        <ComboBox x:Name="OrderByBox" Width="130" SelectionChanged="Filter_Changed">
+                            <ComboBoxItem Tag="" Content="Relevance" IsSelected="True" />
+                            <ComboBoxItem Tag="published" Content="Upload date" />
+                            <ComboBoxItem Tag="viewCount" Content="View count" />
+                            <ComboBoxItem Tag="rating" Content="Rating" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,6">
+                        <TextBlock Text="Upload date" Margin="0,0,0,2" />
+                        <ComboBox x:Name="TimeBox" Width="130" SelectionChanged="Filter_Changed">
+                            <ComboBoxItem Tag="" Content="Any time" IsSelected="True" />
+                            <ComboBoxItem Tag="this_hour" Content="Last hour" />
+                            <ComboBoxItem Tag="today" Content="Today" />
+                            <ComboBoxItem Tag="this_week" Content="This week" />
+                            <ComboBoxItem Tag="this_month" Content="This month" />
+                            <ComboBoxItem Tag="this_year" Content="This year" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,6">
+                        <TextBlock Text="Duration" Margin="0,0,0,2" />
+                        <ComboBox x:Name="DurationBox" Width="130" SelectionChanged="Filter_Changed">
+                            <ComboBoxItem Tag="" Content="Any" IsSelected="True" />
+                            <ComboBoxItem Tag="short" Content="Short (under 4 min)" />
+                            <ComboBoxItem Tag="medium" Content="Medium (4-20 min)" />
+                            <ComboBoxItem Tag="long" Content="Long (over 20 min)" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,6">
+                        <TextBlock Text="Category" Margin="0,0,0,2" />
+                        <ComboBox x:Name="CategoryBox" Width="150" SelectionChanged="Filter_Changed">
+                            <ComboBoxItem Tag="" Content="Any" IsSelected="True" />
+                            <ComboBoxItem Tag="1" Content="Film &amp; Animation" />
+                            <ComboBoxItem Tag="2" Content="Autos &amp; Vehicles" />
+                            <ComboBoxItem Tag="10" Content="Music" />
+                            <ComboBoxItem Tag="15" Content="Pets &amp; Animals" />
+                            <ComboBoxItem Tag="17" Content="Sports" />
+                            <ComboBoxItem Tag="19" Content="Travel &amp; Events" />
+                            <ComboBoxItem Tag="20" Content="Gaming" />
+                            <ComboBoxItem Tag="22" Content="People &amp; Blogs" />
+                            <ComboBoxItem Tag="23" Content="Comedy" />
+                            <ComboBoxItem Tag="24" Content="Entertainment" />
+                            <ComboBoxItem Tag="25" Content="News &amp; Politics" />
+                            <ComboBoxItem Tag="26" Content="Howto &amp; Style" />
+                            <ComboBoxItem Tag="27" Content="Education" />
+                            <ComboBoxItem Tag="28" Content="Science &amp; Technology" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,6">
+                        <TextBlock Text="Features" Margin="0,0,0,2" />
+                        <WrapPanel MaxWidth="360">
+                            <CheckBox x:Name="HDBox" Content="HD" Margin="0,0,10,2" Click="Filter_Changed" />
+                            <CheckBox x:Name="CaptionsBox" Content="Subtitles/CC" Margin="0,0,10,2" Click="Filter_Changed" />
+                            <CheckBox x:Name="CreativeCommonsBox" Content="Creative Commons" Margin="0,0,10,2" Click="Filter_Changed" />
+                            <CheckBox x:Name="ThreeDBox" Content="3D" Margin="0,0,10,2" Click="Filter_Changed" />
+                            <CheckBox x:Name="PaidBox" Content="Paid content" Margin="0,0,10,2" Click="Filter_Changed" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <Button Style="{StaticResource LinkButton}" Content="Reset" VerticalAlignment="Bottom"
+                            Margin="0,0,0,8" Click="FiltersReset_Click" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- one list per kind of result, all kept: only the selected one is shown -->
+        <Grid>
+            <v:ResultsView x:Name="VideosList" />
+            <v:ResultsView x:Name="ChannelsList" Visibility="Collapsed" />
+            <v:ResultsView x:Name="PlaylistsList" Visibility="Collapsed" />
+        </Grid>
+    </DockPanel>
+</v:BrowsePage>

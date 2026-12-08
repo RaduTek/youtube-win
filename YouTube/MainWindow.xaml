@@ -59,8 +59,19 @@
         <v:PlayerBar x:Name="PlayerBar" DockPanel.Dock="Bottom" Panel.ZIndex="1" Visibility="Collapsed" />
 
         <Grid>
-            <v:BrowseView x:Name="Browse" />
-            <v:WatchView x:Name="Watch" Visibility="Collapsed" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- the guide is only shown with Browse; Watch has the whole window -->
+            <v:GuideView x:Name="Guide" />
+
+            <!-- Browse: the pages (feeds, searches, channels, playlists), back only; the frame keeps the ones left behind -->
+            <Frame x:Name="BrowseFrame" Grid.Column="1" NavigationUIVisibility="Hidden" Focusable="False"
+                   Background="{StaticResource BrowseBackgroundBrush}" />
+
+            <v:WatchView x:Name="Watch" Grid.Column="1" Visibility="Collapsed" />
         </Grid>
     </DockPanel>
 </Window>

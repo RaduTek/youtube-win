@@ -77,7 +77,7 @@ namespace YouTube.Views
             CommandBindings.Add(new CommandBinding(VideoCommands.Play, Play_Executed));
             CommandBindings.Add(new CommandBinding(VideoCommands.ToggleQueue, (s, e) => ToggleQueued(((VideoItem)e.Parameter).Entry)));
             CommandBindings.Add(new CommandBinding(VideoCommands.RemoveFromQueue, (s, e) => PlaybackQueue.Remove(PlaybackQueue.IndexOf(((VideoItem)e.Parameter).VideoId))));
-            CommandBindings.Add(new CommandBinding(VideoCommands.OpenChannel, (s, e) => Browse.OpenChannel(((VideoItem)e.Parameter).Entry)));
+            CommandBindings.Add(new CommandBinding(VideoCommands.OpenChannel, (s, e) => MainWindow.Instance.OpenChannel(((VideoItem)e.Parameter).Entry)));
 
             QueueList.PreviewMouseLeftButtonDown += QueueList_PreviewMouseLeftButtonDown;
             QueueList.PreviewMouseMove += QueueList_PreviewMouseMove;
@@ -95,11 +95,6 @@ namespace YouTube.Views
         public event EventHandler HistoryChanged;
 
         public event EventHandler HasVideoChanged;
-
-        private static BrowseView Browse
-        {
-            get { return MainWindow.Instance.Browse; }
-        }
 
         public bool HasVideo
         {
@@ -1141,7 +1136,7 @@ namespace YouTube.Views
 
         private void AuthorLink_Click(object sender, RoutedEventArgs e)
         {
-            if (video != null) Browse.OpenChannel(video.Entry);
+            if (video != null) MainWindow.Instance.OpenChannel(video.Entry);
         }
 
         private void FavoriteButton_Click(object sender, RoutedEventArgs e)
