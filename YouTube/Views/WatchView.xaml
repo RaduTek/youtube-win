@@ -1,4 +1,4 @@
-<UserControl x:Class="YouTube.Views.WatchView"
+﻿<UserControl x:Class="YouTube.Views.WatchView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:YouTube.Controls"
@@ -24,11 +24,26 @@
             <Border x:Name="VideoSlot" Background="Black">
                 <Grid x:Name="VideoArea" Background="Black" ClipToBounds="True" MouseMove="VideoArea_MouseMove">
                     <!-- the 16:9 part of the 4:3 thumbnail, as large as the video area allows -->
-                    <Viewbox Stretch="Uniform">
+                    <Viewbox x:Name="CoverView" Stretch="Uniform">
                         <Grid Width="480" Height="270" ClipToBounds="True">
                             <c:Thumbnail x:Name="CoverThumbnail" HighQuality="True" DecodeWidth="480" />
                         </Grid>
                     </Viewbox>
+
+                    <!-- music mode: the album art, square, with a margin and a shadow, on a dark background -->
+                    <Grid x:Name="ArtView" Visibility="Collapsed" Background="#1C1C1C">
+                        <Viewbox Stretch="Uniform" Margin="36">
+                            <Border Width="480" Height="480" Background="#0E0E0E" MouseLeftButtonUp="ArtView_Click">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="Black" BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.8" />
+                                </Border.Effect>
+                                <!-- the clip is on the inside: on the border it would cut off the shadow -->
+                                <Grid ClipToBounds="True">
+                                    <c:Thumbnail x:Name="ArtThumbnail" Style="{StaticResource SquareVideoThumbnail}" HighQuality="True" DecodeWidth="480" />
+                                </Grid>
+                            </Border>
+                        </Viewbox>
+                    </Grid>
 
                     <!-- start: play button over the thumbnail -->
                     <Grid x:Name="StartCover" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
@@ -223,7 +238,7 @@
             <TabControl.Resources>
                 <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}" />
             </TabControl.Resources>
-            <TabItem Header="Related">
+            <TabItem x:Name="RelatedTab" Header="Related">
                 <Grid Background="{StaticResource SidebarBackgroundBrush}">
                     <ListBox x:Name="RelatedList" Style="{StaticResource SidebarListBox}"
                              ItemTemplate="{StaticResource RelatedVideoTemplate}" />
@@ -239,7 +254,7 @@
             </TabItem>
             <TabItem x:Name="QueueTab" Header="Queue">
                 <DockPanel Background="{StaticResource SidebarBackgroundBrush}">
-                    <Border DockPanel.Dock="Bottom" Height="32" Background="{StaticResource TabStripBrush}"
+                    <Border x:Name="QueueFooter" DockPanel.Dock="Bottom" Height="32" Background="{StaticResource TabStripBrush}"
                             SnapsToDevicePixels="True">
                         <Grid>
                             <Rectangle Height="1" VerticalAlignment="Top" Fill="{StaticResource TabStripHighlightBrush}" />

@@ -1,4 +1,4 @@
-<Window x:Class="YouTube.MainWindow"
+﻿<Window x:Class="YouTube.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:YouTube.Controls"
@@ -25,13 +25,31 @@
             <Border x:Name="Header" Height="48" BorderThickness="0,0,0,1" SnapsToDevicePixels="True"
                     Background="{StaticResource HeaderLightBrush}" BorderBrush="{StaticResource HeaderLightBorderBrush}">
                 <Grid>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel x:Name="HeaderLeft" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <c:IconButton x:Name="BackButton" Margin="10,0,0,0" ToolTip="Back" IsEnabled="False"
                                       Click="BackButton_Click" />
                         <Image x:Name="Logo" Margin="12,0,0,0" Style="{StaticResource IconImage}" />
                     </StackPanel>
 
-                    <Border x:Name="SearchBox" Width="300" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- Videos / Music -->
+                    <StackPanel x:Name="ModeSwitch" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="18,0,0,0">
+                        <c:SegmentButton x:Name="VideosModeButton" Content="Videos" Tag="Videos" CornerRadius="3,0,0,3"
+                                         IsChecked="True" Checked="ModeButton_Checked" />
+                        <c:SegmentButton x:Name="MusicModeButton" Content="Music" Tag="Music" CornerRadius="0,3,3,0"
+                                         Margin="-1,0,0,0" Checked="ModeButton_Checked" />
+                    </StackPanel>
+
+                    <!-- centered in the window: the margins on both sides are those of the wider of the left and right parts (HeaderParts_SizeChanged) -->
+                    <Border x:Name="SearchBox" Grid.Column="0" Grid.ColumnSpan="4" MaxWidth="300" Margin="16,0" HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -42,7 +60,7 @@
                         </Grid>
                     </Border>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <StackPanel x:Name="HeaderRight" Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
                         <c:IconButton x:Name="DownloadsButton" Margin="0,0,6,0" Visibility="Collapsed"
                                       Click="DownloadsButton_Click" />
                         <c:IconButton x:Name="PlayerSizeButton" Margin="0,0,6,0" Width="36" ToolTip="Adjust Player Size"

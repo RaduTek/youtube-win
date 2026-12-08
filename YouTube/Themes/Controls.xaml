@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:YouTube.Controls"
                     xmlns:t="clr-namespace:YouTube.Themes">
@@ -535,7 +535,7 @@
     <!-- Joined buttons with text (channel tabs: Featured, Videos, Playlists) -->
     <Style x:Key="TextSegmentButton" TargetType="c:SegmentButton">
         <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="84" /> <!-- wide enough that the bold checked text doesn't change it -->
+        <Setter Property="MinWidth" Value="72" /> <!-- wide enough that the bold checked text doesn't change it -->
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Foreground" Value="#444444" />
@@ -562,6 +562,39 @@
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ActionButtonHoverBorderBrush}" />
                             <Setter Property="Foreground" Value="Black" />
+                            <Setter Property="FontWeight" Value="Bold" />
+                            <Setter Property="Panel.ZIndex" Value="2" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The same on the dark header (Videos / Music) -->
+    <Style x:Key="TextSegmentButtonDark" TargetType="c:SegmentButton">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinWidth" Value="84" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="#CCCCCC" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:SegmentButton">
+                    <Border x:Name="Bd" Background="#40000000" BorderBrush="{StaticResource HeaderButtonDarkBorderBrush}"
+                            BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonDarkHoverBrush}" />
+                            <Setter Property="Foreground" Value="White" />
+                            <Setter Property="Panel.ZIndex" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonDarkPressedBrush}" />
+                            <Setter Property="Foreground" Value="White" />
                             <Setter Property="FontWeight" Value="Bold" />
                             <Setter Property="Panel.ZIndex" Value="2" />
                         </Trigger>
@@ -607,6 +640,45 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource GuideSelectedBrush}" />
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource GuideSelectedBorderBrush}" />
+                            <Setter TargetName="Img" Property="Source" Value="{Binding CheckedIcon, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Dark guide (music mode): set on the guide's buttons and headers by GuideView -->
+    <Style x:Key="GuideHeaderDark" TargetType="TextBlock" BasedOn="{StaticResource GuideHeader}">
+        <Setter Property="Foreground" Value="{StaticResource GuideDarkHeaderBrush}" />
+    </Style>
+
+    <Style x:Key="GuideButtonDark" TargetType="c:GuideButton">
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{StaticResource GuideDarkTextBrush}" />
+        <Setter Property="GroupName" Value="guide" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:GuideButton">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,1"
+                            SnapsToDevicePixels="True">
+                        <DockPanel>
+                            <Image x:Name="Img" DockPanel.Dock="Left" Source="{TemplateBinding Icon}"
+                                   Style="{StaticResource IconImage}" Margin="12,0,5,0" VerticalAlignment="Center" />
+                            <ContentPresenter VerticalAlignment="Center" ClipToBounds="True" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GuideDarkHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource GuideDarkHoverBorderBrush}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GuideDarkSelectedBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource GuideDarkSelectedBorderBrush}" />
                             <Setter TargetName="Img" Property="Source" Value="{Binding CheckedIcon, RelativeSource={RelativeSource TemplatedParent}}" />
                             <Setter Property="Foreground" Value="White" />
                         </Trigger>
@@ -720,6 +792,8 @@
 
     <!-- Queue mode icons (14 x 14): play next, repeat, shuffle. NonZero fill, so crossing parts don't cut each other out. -->
     <Geometry x:Key="QueueAutoPlayIcon">F1 M1,1 L10,7 L1,13 Z M11,1 h2 v12 h-2 Z</Geometry>
+    <!-- Player bar, music mode: show the video instead of the album art -->
+    <Geometry x:Key="VideoViewIcon">F1 M0,2 h10 v10 h-10 Z M11,5.5 l3,-2.5 v8 l-3,-2.5 Z</Geometry>
     <Geometry x:Key="QueueRepeatIcon">F1 M1,3 h8 v-2 l4,3 l-4,3 v-2 h-8 Z M13,9 h-8 v-2 l-4,3 l4,3 v-2 h8 Z</Geometry>
     <Geometry x:Key="QueueShuffleIcon">F1 M1,2 L4,2 L10,9 L11,9 L11,7 L14,10.5 L11,14 L11,12 L8,12 L2,5 L1,5 Z M1,12 L1,9 L2,9 L8,2 L11,2 L11,0 L14,3.5 L11,7 L11,5 L10,5 L4,12 Z</Geometry>
 

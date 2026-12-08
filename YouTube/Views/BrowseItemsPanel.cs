@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -29,6 +29,24 @@ namespace YouTube.Views
             DependencyProperty.RegisterAttached("Layout", typeof(BrowseLayout), typeof(BrowseItemsPanel),
                 new FrameworkPropertyMetadata(BrowseLayout.List,
                     FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+        /// <summary>
+        /// Music mode: the thumbnails are square (and the artists' round). Inherited, set on the list, like the layout.
+        /// </summary>
+        public static readonly DependencyProperty MusicModeProperty =
+            DependencyProperty.RegisterAttached("MusicMode", typeof(bool), typeof(BrowseItemsPanel),
+                new FrameworkPropertyMetadata(false,
+                    FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+        public static bool GetMusicMode(DependencyObject element)
+        {
+            return (bool)element.GetValue(MusicModeProperty);
+        }
+
+        public static void SetMusicMode(DependencyObject element, bool value)
+        {
+            element.SetValue(MusicModeProperty, value);
+        }
 
         public static BrowseLayout GetLayout(DependencyObject element)
         {

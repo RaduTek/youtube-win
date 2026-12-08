@@ -57,6 +57,7 @@ namespace YouTube.Views
                 PlaybackQueue.Changed += PlaybackQueue_Changed;
                 DownloadManager.Changed += DownloadManager_Changed;
                 UserLayoutChanged += UserLayout_Changed;
+                MainWindow.Instance.MusicModeChanged += MusicModeChanged;
 
                 ApplyLayout();
                 RefreshItems();
@@ -66,6 +67,7 @@ namespace YouTube.Views
                 PlaybackQueue.Changed -= PlaybackQueue_Changed;
                 DownloadManager.Changed -= DownloadManager_Changed;
                 UserLayoutChanged -= UserLayout_Changed;
+                MainWindow.Instance.MusicModeChanged -= MusicModeChanged;
             };
 
             CommandBindings.Add(new CommandBinding(VideoCommands.Play, (s, e) => Play((VideoItem)e.Parameter)));
@@ -75,6 +77,12 @@ namespace YouTube.Views
             CommandBindings.Add(new CommandBinding(VideoCommands.DownloadCancel, (s, e) => DownloadManager.Cancel(((DownloadItemView)e.Parameter).VideoId)));
             CommandBindings.Add(new CommandBinding(VideoCommands.DownloadRetry, (s, e) => DownloadManager.Retry(((DownloadItemView)e.Parameter).VideoId)));
             CommandBindings.Add(new CommandBinding(VideoCommands.DownloadDismiss, (s, e) => DownloadManager.Dismiss(((DownloadItemView)e.Parameter).VideoId)));
+        }
+
+        // square thumbnails in the music mode
+        private void MusicModeChanged(object sender, EventArgs e)
+        {
+            ApplyLayout();
         }
 
         private static WatchView Watch
@@ -476,6 +484,7 @@ namespace YouTube.Views
 
             // inherited by the items panel and the items, which pick their template by it
             BrowseItemsPanel.SetLayout(Results, fixedLayout ? pageLayout : userLayout);
+            BrowseItemsPanel.SetMusicMode(Results, MainWindow.Instance.IsMusicMode);
         }
 
         private void LayoutButton_Checked(object sender, RoutedEventArgs e)

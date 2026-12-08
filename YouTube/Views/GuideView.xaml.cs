@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,6 +15,7 @@ namespace YouTube.Views
     public partial class GuideView : UserControl
     {
         private string selection; // feed name, channel id or playlist id shown now, null for none
+        private bool dark; // dark on Watch (music mode), light on Browse
 
         public GuideView()
         {
@@ -43,14 +44,87 @@ namespace YouTube.Views
         }
 
         /// <summary>
+        /// The guide of the music mode (dark, with the music feeds), or of the videos mode
+        /// </summary>
+        public void SetMusicMode(bool value)
+        {
+            VideoSections.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+            MusicSections.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            LibraryHeader.Text = value ? "My Music" : "My YouTube";
+
+            SetSelection(selection);
+        }
+
+        /// <summary>
+        /// The dark style (with the dark scroll bar) is for the guide on Watch; Browse has the light one
+        /// </summary>
+        public void SetDark(bool value)
+        {
+            if (value == dark && GuideBorder.Background != null && themed) return;
+
+            dark = value;
+            themed = true;
+
+            GuideBorder.Background = (System.Windows.Media.Brush)FindResource(value ? "GuideDarkBackgroundBrush" : "GuideBackgroundBrush");
+
+            if (value)
+                GuideBorder.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] =
+                    new Style(typeof(System.Windows.Controls.Primitives.ScrollBar), (Style)FindResource("DarkScrollBar"));
+            else
+                GuideBorder.Resources.Remove(typeof(System.Windows.Controls.Primitives.ScrollBar));
+
+            ApplyTheme(Content as DependencyObject);
+        }
+
+        private bool themed;
+
+        // the dark or light style of the headers and items under the element
+        private void ApplyTheme(DependencyObject parent)
+        {
+            if (parent == null) return;
+
+            foreach (var child in LogicalTreeHelper.GetChildren(parent))
+            {
+                var button = child as GuideButton;
+                var header = child as TextBlock;
+
+                if (button != null)
+                    StyleButton(button);
+                else if (header != null)
+                    header.Style = (Style)FindResource(dark ? "GuideHeaderDark" : "GuideHeader");
+                else if (child is DependencyObject)
+                    ApplyTheme((DependencyObject)child);
+            }
+        }
+
+        private void StyleButton(GuideButton button)
+        {
+            if (dark)
+                button.Style = (Style)FindResource("GuideButtonDark");
+            else
+                button.ClearValue(StyleProperty); // the implicit (light) style
+        }
+
+        /// <summary>
         /// Marks the item of the page shown now (feed name, channel id or playlist id), none for null
         /// </summary>
         public void SetSelection(string key)
         {
             selection = key;
 
+            // an item of the other guide, hidden, isn't marked (it can have the same name)
             foreach (var button in GuideButtons())
-                button.IsChecked = key != null && button.FeedName == key;
+                button.IsChecked = key != null && button.FeedName == key && IsShown(button);
+        }
+
+        private bool IsShown(FrameworkElement element)
+        {
+            for (var parent = element; parent != null && parent != this; parent = parent.Parent as FrameworkElement)
+            {
+                if (parent.Visibility != Visibility.Visible) return false;
+            }
+
+            return true;
         }
 
         private void Guide_Click(object sender, RoutedEventArgs e)
@@ -74,12 +148,22 @@ namespace YouTube.Views
 
         private IEnumerable<GuideButton> GuideButtons()
         {
-            foreach (var panel in new[] { (Panel)((FrameworkElement)SubscriptionsSection.Parent), PlaylistsList, SubscriptionsList })
+            return GuideButtons(Content as DependencyObject);
+        }
+
+        private static IEnumerable<GuideButton> GuideButtons(DependencyObject parent)
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(parent))
             {
-                foreach (var child in panel.Children)
+                var button = child as GuideButton;
+                if (button != null)
                 {
-                    var button = child as GuideButton;
-                    if (button != null) yield return button;
+                    yield return button;
+                }
+                else if (child is DependencyObject)
+                {
+                    foreach (var inner in GuideButtons((DependencyObject)child))
+                        yield return inner;
                 }
             }
         }
@@ -104,6 +188,7 @@ namespace YouTube.Views
                     CheckedIcon = Icons.Get(icon + "_Selected"),
                 };
                 button.Click += Guide_Click;
+                StyleButton(button);
 
                 if (selection != null && selection == entry.VideoId)
                     button.IsChecked = true;

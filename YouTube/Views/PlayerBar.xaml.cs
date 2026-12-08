@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows.Controls;
 using System.Windows.Input;
 using YouTube.Controls;
@@ -29,6 +29,22 @@ namespace YouTube.Views
         public SegmentToggleButton Repeat { get { return RepeatButton; } }
         public SegmentToggleButton Shuffle { get { return ShuffleButton; } }
         public SeekBar Seek { get { return SeekBar; } }
+        public SegmentToggleButton VideoView { get { return VideoViewButton; } }
+
+        /// <summary>
+        /// Music mode: square art; the video / art switch is shown with Watch
+        /// </summary>
+        public void SetMusicMode(bool music, bool onWatch)
+        {
+            ThumbBox.Width = music ? 36 : 64;
+            ThumbBox.Height = 36;
+
+            // square: the picture is enlarged to fill it (see SquareVideoThumbnail)
+            Thumb.Style = music ? (System.Windows.Style)FindResource("SquareVideoThumbnail") : null;
+            VideoViewButton.Visibility = music && onWatch ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            VideoInfo.Cursor = onWatch ? Cursors.Arrow : Cursors.Hand;
+            VideoInfo.ToolTip = onWatch ? null : "Switch to Watch";
+        }
 
         public void SetTime(string text)
         {

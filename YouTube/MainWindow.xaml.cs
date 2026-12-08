@@ -22,9 +22,15 @@ namespace YouTube
             LoadBounds();
             SetHeaderTheme(false);
 
+            musicMode = Settings.Default.MusicMode;
+            ShowMode();
+
             DownloadManager.Changed += delegate { UpdateDownloadsButton(); };
             BrowseFrame.Navigating += BrowseFrame_Navigating;
             BrowseFrame.Navigated += BrowseFrame_Navigated;
+            HeaderLeft.SizeChanged += HeaderParts_SizeChanged;
+            ModeSwitch.SizeChanged += HeaderParts_SizeChanged;
+            HeaderRight.SizeChanged += HeaderParts_SizeChanged;
             Guide.FeedClicked += SelectFeed;
             Guide.PlaylistClicked += OpenPlaylist;
             Guide.ChannelClicked += OpenChannel;
@@ -58,6 +64,82 @@ namespace YouTube
             get { return PlayerBar; }
         }
 
+        #region Mode
+
+        // Videos or Music: the music mode has its own guide, square art, and a Watch view built around the player bar
+
+        private bool musicMode;
+
+        public bool IsMusicMode
+        {
+            get { return musicMode; }
+        }
+
+        /// <summary>
+        /// The mode was switched
+        /// </summary>
+        public event EventHandler MusicModeChanged;
+
+        /// <summary>
+        /// The feed the mode starts with
+        /// </summary>
+        private string HomeFeed
+        {
+            get { return musicMode ? "most_popular_Music" : "most_popular"; }
+        }
+
+        public void SetMusicMode(bool music)
+        {
+            if (music == musicMode) return;
+
+            musicMode = music;
+            Settings.Default.MusicMode = music; // saved when the window closes
+            ShowMode();
+
+            if (MusicModeChanged != null) MusicModeChanged(this, EventArgs.Empty);
+
+            // the mode starts with its own home; on Watch the view stays as it is, the page is ready for Browse
+            if (IsWatchVisible)
+                BrowseFrame.Navigate(new Views.FeedPage(HomeFeed));
+            else
+                SelectFeed(HomeFeed);
+        }
+
+        // the mode switch, the guide and what depends on it in the views
+        private void ShowMode()
+        {
+            VideosModeButton.IsChecked = !musicMode;
+            MusicModeButton.IsChecked = musicMode;
+
+            Guide.SetMusicMode(musicMode);
+            UpdateGuide();
+            SetHeaderTheme(darkHeader); // the player size button isn't there in the music mode
+            Watch.UpdateMode();
+        }
+
+        // the guide is part of Browse; the music mode keeps it on Watch too
+        private void UpdateGuide()
+        {
+            Guide.Visibility = !IsWatchVisible || musicMode ? Visibility.Visible : Visibility.Collapsed;
+            Guide.SetDark(IsWatchVisible);
+        }
+
+        // the search box is centered in the window: it keeps clear of the wider side on both
+        private void HeaderParts_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var left = HeaderLeft.ActualWidth + ModeSwitch.ActualWidth + ModeSwitch.Margin.Left;
+            var right = HeaderRight.ActualWidth + HeaderRight.Margin.Right;
+            var side = Math.Max(left, right) + 16;
+            SearchBox.Margin = new Thickness(side, 0, side, 0);
+        }
+
+        private void ModeButton_Checked(object sender, RoutedEventArgs e)
+        {
+            SetMusicMode((string)((FrameworkElement)sender).Tag == "Music");
+        }
+
+        #endregion
+
         #region Views
 
         public void ShowWatch()
@@ -65,8 +147,8 @@ namespace YouTube
             if (IsWatchVisible) return;
 
             BrowseFrame.Visibility = Visibility.Collapsed;
-            Guide.Visibility = Visibility.Collapsed;
             Watch.Visibility = Visibility.Visible;
+            UpdateGuide();
             SetHeaderTheme(true);
             UpdateBackButton();
             UpdateTitle();
@@ -83,7 +165,7 @@ namespace YouTube
 
             Watch.Visibility = Visibility.Collapsed;
             BrowseFrame.Visibility = Visibility.Visible;
-            Guide.Visibility = Visibility.Visible;
+            UpdateGuide();
             SetHeaderTheme(false);
             UpdateBackButton();
             UpdateTitle();
@@ -222,7 +304,10 @@ namespace YouTube
             // not drawn; sets the caret color to its inverse (white on the dark header)
             SearchText.Background = dark ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White;
 
-            PlayerSizeButton.Visibility = dark ? Visibility.Visible : Visibility.Collapsed;
+            var modeStyle = (Style)FindResource(dark ? "TextSegmentButtonDark" : "TextSegmentButton");
+            VideosModeButton.Style = MusicModeButton.Style = modeStyle;
+
+            PlayerSizeButton.Visibility = dark && !musicMode ? Visibility.Visible : Visibility.Collapsed;
 
             UpdateSwitchButton();
         }
@@ -383,7 +468,7 @@ namespace YouTube
 
             // the default feed is loaded even when starting on a video, for switching to Browse
             Guide.Render();
-            SelectFeed("most_popular");
+            SelectFeed(HomeFeed);
 
             if (App.StartVideoId != null)
                 Watch.LoadVideo(App.StartVideoId);

@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:YouTube.Controls"
                     xmlns:t="clr-namespace:YouTube.Themes"
@@ -51,6 +51,73 @@
         <Setter Property="Foreground" Value="#666666" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
+
+    <!--
+        Sizes of the browse thumbnails: 16:9, or square in the music mode (BrowseItemsPanel.MusicMode). Small: 120 wide,
+        in the List, Tiles and playlist layouts; Large: the width of the cell, in the Grid layout.
+    -->
+    <Style x:Key="BrowseThumbSmall" TargetType="FrameworkElement">
+        <Setter Property="Width" Value="120" />
+        <Setter Property="Height" Value="67" />
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                <Setter Property="Height" Value="120" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="BrowseThumbLarge" TargetType="FrameworkElement">
+        <Setter Property="Height" Value="112" />
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                <Setter Property="Height" Value="{Binding ActualWidth, RelativeSource={RelativeSource Self}}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- the cell of a tile: as high as the thumbnail -->
+    <Style x:Key="BrowseTileCell" TargetType="FrameworkElement">
+        <Setter Property="Height" Value="67" />
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                <Setter Property="Height" Value="120" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
+        YouTube's pictures are 4:3 with black bars above and below the 16:9 picture. Square, the picture is enlarged to
+        fill it (the parts outside are clipped by the thumbnail's container). VideoThumbnailImage does it in the music
+        mode only; SquareVideoThumbnail always.
+    -->
+    <Style x:Key="SquareVideoThumbnail" TargetType="c:Thumbnail">
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform">
+            <Setter.Value>
+                <ScaleTransform ScaleX="1.3333" ScaleY="1.3333" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="VideoThumbnailImage" TargetType="c:Thumbnail">
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="1.3333" ScaleY="1.3333" />
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- artists are round -->
+    <VisualBrush x:Key="RoundMask">
+        <VisualBrush.Visual>
+            <Ellipse Width="100" Height="100" Fill="Black" />
+        </VisualBrush.Visual>
+    </VisualBrush>
 
     <!--
         Browse results (and local feeds), in three layouts: List, Tiles and Grid. The list sets the layout
@@ -114,8 +181,8 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Grid x:Name="Thumb" Width="120" Height="67" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
-                <c:Thumbnail VideoId="{Binding VideoId}" DecodeWidth="120" />
+            <Grid x:Name="Thumb" Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" DecodeWidth="120" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -164,14 +231,14 @@
     <!-- Tiles: thumbnail, title on up to two lines, author, views and date; no description. A fixed size cell
          (300 wide, BrowseItemsPanel.TileWidth), as high as the thumbnail. -->
     <DataTemplate x:Key="BrowseTileVideoTemplate" DataType="{x:Type v:VideoItem}">
-        <Grid Height="67" Margin="0,5,0,8" ClipToBounds="True">
+        <Grid Style="{StaticResource BrowseTileCell}" Margin="0,5,0,8" ClipToBounds="True">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="120" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Grid x:Name="Thumb" Width="120" Height="67" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
-                <c:Thumbnail VideoId="{Binding VideoId}" DecodeWidth="120" />
+            <Grid x:Name="Thumb" Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" DecodeWidth="120" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -206,8 +273,8 @@
     -->
     <DataTemplate x:Key="BrowseGridVideoTemplate" DataType="{x:Type v:VideoItem}">
         <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
-            <Grid x:Name="Thumb" Height="112" Background="Black" ClipToBounds="True">
-                <c:Thumbnail VideoId="{Binding VideoId}" HighQuality="True" DecodeWidth="320" />
+            <Grid x:Name="Thumb" Style="{StaticResource BrowseThumbLarge}" Background="Black" ClipToBounds="True">
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" HighQuality="True" DecodeWidth="320" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -249,8 +316,8 @@
             <TextBlock Text="{Binding Number}" FontSize="18" FontWeight="Bold" Foreground="#888888"
                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,22,0,0" />
 
-            <Grid x:Name="Thumb" Grid.Column="1" Width="120" Height="67" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
-                <c:Thumbnail VideoId="{Binding VideoId}" DecodeWidth="120" />
+            <Grid x:Name="Thumb" Grid.Column="1" Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" DecodeWidth="120" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -298,7 +365,7 @@
         <Button Style="{StaticResource ThumbLinkButton}" Command="{x:Static v:VideoCommands.OpenPlaylist}"
                 CommandParameter="{Binding}" ToolTip="{Binding Title}">
             <Grid x:Name="Thumb" Background="Black" ClipToBounds="True">
-                <c:Thumbnail Url="{Binding ThumbnailUrl}" DecodeWidth="320" />
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding ThumbnailUrl}" DecodeWidth="320" />
                 <!-- band on the right, like the playlist thumbnails of the time -->
                 <Border Width="44" HorizontalAlignment="Right" Background="{StaticResource CoverShadeBrush}">
                     <StackPanel VerticalAlignment="Center">
@@ -325,7 +392,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <ContentPresenter Width="120" Height="67" VerticalAlignment="Top"
+            <ContentPresenter Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top"
                               Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
 
             <StackPanel Grid.Column="1" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
@@ -341,13 +408,13 @@
     </DataTemplate>
 
     <DataTemplate x:Key="BrowseTilePlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
-        <Grid Height="67" Margin="0,5,0,8" ClipToBounds="True">
+        <Grid Style="{StaticResource BrowseTileCell}" Margin="0,5,0,8" ClipToBounds="True">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="120" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <ContentPresenter Width="120" Height="67" Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
+            <ContentPresenter Style="{StaticResource BrowseThumbSmall}" Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
 
             <StackPanel Grid.Column="1" Margin="8,0,0,0" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
                 <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
@@ -359,7 +426,7 @@
 
     <DataTemplate x:Key="BrowseGridPlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
         <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
-            <ContentPresenter Height="112" Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
+            <ContentPresenter Style="{StaticResource BrowseThumbLarge}" Content="{Binding}" ContentTemplate="{StaticResource PlaylistThumb}" />
             <StackPanel Height="51" Margin="0,5,0,0">
                 <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
                         Margin="0,0,0,3" Command="{x:Static v:VideoCommands.OpenPlaylist}" CommandParameter="{Binding}" />
@@ -391,6 +458,15 @@
         <Button Style="{StaticResource ThumbLinkButton}" Command="{x:Static v:VideoCommands.OpenChannelItem}"
                 CommandParameter="{Binding}" ToolTip="{Binding Title}">
             <Grid Background="#DDDDDD" ClipToBounds="True">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                                <Setter Property="OpacityMask" Value="{StaticResource RoundMask}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
                 <c:Thumbnail Url="{Binding ThumbnailUrl}" DecodeWidth="192" />
             </Grid>
         </Button>
@@ -626,6 +702,101 @@
             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource QueueCurrentItemBrush}" />
                 <Setter TargetName="Number" Property="Foreground" Value="{StaticResource QueueCurrentIndexBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!--
+        Music mode, Watch sidebar: small square art, the title and the artist on two lines, the duration at the
+        right. Only a play icon over the art on hover.
+    -->
+    <DataTemplate x:Key="MusicRelatedItemTemplate" DataType="{x:Type v:VideoItem}">
+        <Border x:Name="Bd" Height="40" Background="{StaticResource RelatedItemBrush}" Margin="0,0,0,4" SnapsToDevicePixels="True" Cursor="Hand">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid x:Name="Thumb" Width="40" Height="40" Background="Black" ClipToBounds="True">
+                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" VideoId="{Binding VideoId}" DecodeWidth="80" />
+                    <!-- not a button: the whole item plays on a click (WatchView), without the delay for the touch hover -->
+                    <Grid x:Name="Overlay" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />
+                        <Image Source="{t:Icon ThumbPlay}" Style="{StaticResource IconImage}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+
+                <StackPanel Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource TextBrush}" />
+                    <TextBlock Text="{Binding Author}" Style="{StaticResource SmallText}" Margin="0,3,0,0" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="2" Text="{Binding DurationText}" Margin="0,0,10,0" VerticalAlignment="Center"
+                           Style="{StaticResource SmallText}" />
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+            <!-- the whole item plays on a click -->
+            <Trigger SourceName="Bd" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- The queue: the same, with the reorder grabber at the right (WatchView looks it up by its name, Grip) -->
+    <DataTemplate x:Key="MusicQueueItemTemplate" DataType="{x:Type v:VideoItem}">
+        <Border x:Name="Bd" Height="40" Background="{StaticResource RelatedItemBrush}" Margin="0,0,0,4" SnapsToDevicePixels="True" Cursor="Hand">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="26" />
+                </Grid.ColumnDefinitions>
+
+                <Grid x:Name="Thumb" Width="40" Height="40" Background="Black" ClipToBounds="True">
+                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" VideoId="{Binding VideoId}" DecodeWidth="80" />
+                    <!-- not a button: the whole item plays on a click (WatchView), without the delay for the touch hover -->
+                    <Grid x:Name="Overlay" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />
+                        <Image Source="{t:Icon ThumbPlay}" Style="{StaticResource IconImage}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+
+                <StackPanel Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource TextBrush}" />
+                    <TextBlock Text="{Binding Author}" Style="{StaticResource SmallText}" Margin="0,3,0,0" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="2" Text="{Binding DurationText}" Margin="0,0,4,0" VerticalAlignment="Center"
+                           Style="{StaticResource SmallText}" />
+
+                <!-- shown while the item is hovered; dragging it reorders the queue -->
+                <Border x:Name="Grip" Grid.Column="3" Background="Transparent" Cursor="SizeNS" Visibility="Hidden"
+                        c:ScrollHelper.NoPan="True" ToolTip="Drag to reorder">
+                    <Path Fill="#999999" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Data="M0,1 h12 v2 h-12 Z M0,5 h12 v2 h-12 Z M0,9 h12 v2 h-12 Z" />
+                </Border>
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+            <!-- the whole item plays on a click, except the grip -->
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition SourceName="Bd" Property="IsMouseOver" Value="True" />
+                    <Condition SourceName="Grip" Property="IsMouseOver" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+            </MultiTrigger>
+            <Trigger SourceName="Bd" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Grip" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource QueueCurrentItemBrush}" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>

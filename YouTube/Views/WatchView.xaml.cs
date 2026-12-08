@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -58,6 +58,9 @@ namespace YouTube.Views
 
         private bool largeLayout;
 
+        // music mode: the video is shown in place of the album art (kept while switching songs)
+        private bool showVideoView;
+
         private readonly ObservableCollection<VideoItem> related = new ObservableCollection<VideoItem>();
         private readonly ObservableCollection<VideoItem> queue = new ObservableCollection<VideoItem>();
 
@@ -82,6 +85,7 @@ namespace YouTube.Views
             QueueList.PreviewMouseLeftButtonDown += QueueList_PreviewMouseLeftButtonDown;
             QueueList.PreviewMouseMove += QueueList_PreviewMouseMove;
             QueueList.PreviewMouseLeftButtonUp += QueueList_PreviewMouseLeftButtonUp;
+            RelatedList.PreviewMouseLeftButtonDown += RelatedList_PreviewMouseLeftButtonDown;
             QueueList.LostMouseCapture += delegate { EndQueueDrag(false); };
 
             QueueAutoPlayButton.IsChecked = Settings.Default.QueueAutoPlay;
@@ -181,6 +185,7 @@ namespace YouTube.Views
             playerBar.Shuffle.Click += delegate { SetQueueShuffle(playerBar.Shuffle.IsChecked == true); };
             playerBar.Seek.SeekFinished += SeekBar_SeekFinished;
             playerBar.VideoClicked += delegate { MainWindow.Instance.ShowWatch(); };
+            playerBar.VideoView.Click += delegate { SetVideoView(playerBar.VideoView.IsChecked == true); };
 
             UpdateQueueModeButtons();
             UpdatePlayerBar();
@@ -193,11 +198,15 @@ namespace YouTube.Views
         {
             if (playerBar == null) return;
 
-            var show = IsPlayingInBrowse;
+            // in the music mode the bar is also the player controls of Watch
+            var onWatch = MainWindow.Instance.IsWatchVisible;
+            var show = IsPlayingInBrowse || (MusicMode && onWatch && video != null);
             playerBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             if (!show) return;
 
             // (its seek bar is kept up to date with the player's, shown or not)
+            playerBar.SetMusicMode(MusicMode, onWatch);
+            playerBar.VideoView.IsChecked = showVideoView;
             playerBar.SetVideo(video.VideoId, video.Title, video.Author);
         }
 
@@ -408,7 +417,8 @@ namespace YouTube.Views
         // A video played to its end: continue with the queue, unless auto play is off
         private void PlayAfterVideoEnded()
         {
-            if (Settings.Default.QueueAutoPlay)
+            // the music mode always continues with the queue
+            if (MusicMode || Settings.Default.QueueAutoPlay)
                 PlayNextInQueue();
             else
                 ShowCover(Cover.End);
@@ -505,6 +515,7 @@ namespace YouTube.Views
             // player
             player.Clear();
             CoverThumbnail.VideoId = entry.VideoId;
+            ArtThumbnail.VideoId = entry.VideoId;
             foreach (var seekBar in SeekBars)
             {
                 seekBar.IsEnabled = false;
@@ -715,7 +726,7 @@ namespace YouTube.Views
         {
             if (surface == null) return;
 
-            var overVideo = surface.CanCoverVideo && player.HasVideo;
+            var overVideo = surface.CanCoverVideo && player.HasVideo && !ArtShown;
             var helpOverVideo = helpShown && overVideo;
             var loading = cover == Cover.Loading || (player.State == PlayerState.Buffering && player.IsPlaying);
 
@@ -733,9 +744,16 @@ namespace YouTube.Views
             HelpCover.Visibility = helpShown ? Visibility.Visible : Visibility.Collapsed;
             LoadingCover.Visibility = cover == Cover.Loading && !overVideo ? Visibility.Visible : Visibility.Collapsed;
 
-            surface.VideoVisible = player.HasVideo
+            surface.VideoVisible = player.HasVideo && !ArtShown
                 && (cover == Cover.None || (cover == Cover.Loading && overVideo))
                 && (!helpShown || overVideo);
+        }
+
+        // a click on the album art plays or pauses, like a click on the video
+        private void ArtView_Click(object sender, MouseButtonEventArgs e)
+        {
+            MainWindow.Instance.ReleaseTextFocus();
+            if (Settings.Default.ClickToPlayPause && player.HasVideo) player.PlayPause();
         }
 
         private void StartCover_Click(object sender, MouseButtonEventArgs e)
@@ -958,6 +976,8 @@ namespace YouTube.Views
 
         public void ToggleLargeLayout()
         {
+            if (MusicMode) return; // the art is square, and the controls are the player bar
+
             largeLayout = !largeLayout;
             ApplyLayout();
         }
@@ -970,6 +990,7 @@ namespace YouTube.Views
         public void ToggleFullscreen()
         {
             if (video == null || surface == null) return;
+            if (ArtShown) return; // only the video is shown full screen
 
             // the main window stays as it is: the video area moves into a window covering the monitor
             // (fading in and out, with DWM)
@@ -983,13 +1004,16 @@ namespace YouTube.Views
         {
             if (surface == null) return;
 
+            var music = MusicMode;
             var fullscreen = IsFullscreen;
-            var large = largeLayout && MainWindow.Instance.IsWatchVisible;
+            var large = largeLayout && MainWindow.Instance.IsWatchVisible && !music;
             var overlay = (large || fullscreen) && MainWindow.Instance.IsWatchVisible;
 
-            DetailsTabs.Visibility = large ? Visibility.Collapsed : Visibility.Visible;
-            SidebarColumn.Width = new GridLength(large ? 0 : 280);
+            // music mode: no details, and the player bar in place of the controls (except in full screen)
+            DetailsTabs.Visibility = large || music ? Visibility.Collapsed : Visibility.Visible;
+            SidebarColumn.Width = new GridLength(large ? 0 : SidebarWidth);
             SidebarTabs.Visibility = large ? Visibility.Collapsed : Visibility.Visible;
+            ControlsSlot.Visibility = Visibility.Visible; // for the overlay to take them
 
             // larger controls in full screen
             ControlsBar.LayoutTransform = fullscreen && Settings.Default.LargePlayerControls
@@ -1002,10 +1026,13 @@ namespace YouTube.Views
             else
                 surface.ExitOverlayMode();
 
+            if (music && !fullscreen) ControlsSlot.Visibility = Visibility.Collapsed;
+
             MainWindow.Instance.SetPlayerSizeIcon(largeLayout);
             UpdatePlayerButtons();
             AdjustPanelSizes();
         }
+
 
         private void MainColumn_SizeChanged(object sender, SizeChangedEventArgs e)
         {
@@ -1034,6 +1061,75 @@ namespace YouTube.Views
 
             VideoRow.Height = new GridLength(videoHeight);
             DetailsRow.Height = new GridLength(1, GridUnitType.Star);
+        }
+
+        #endregion
+
+        #region Music mode
+
+        private const double SidebarWidth = 280;
+
+        private static bool MusicMode
+        {
+            get { return MainWindow.Instance.IsMusicMode; }
+        }
+
+        // the album art is shown in place of the video
+        private bool ArtShown
+        {
+            get { return MusicMode && !showVideoView; }
+        }
+
+        /// <summary>
+        /// Switches between the album art and the video (music mode)
+        /// </summary>
+        public void SetVideoView(bool showVideo)
+        {
+            if (showVideoView == showVideo) return;
+
+            showVideoView = showVideo;
+
+            // leaving the video leaves full screen too
+            if (!showVideo && IsFullscreen) surface.ExitFullscreen();
+
+            UpdateVideoVisible();
+            UpdatePlayerBar();
+        }
+
+        /// <summary>
+        /// The mode was switched (and at startup): the layout of Watch, the order of the sidebar tabs, the item styles
+        /// </summary>
+        public void UpdateMode()
+        {
+            var music = MusicMode;
+
+            CoverView.Visibility = music ? Visibility.Collapsed : Visibility.Visible;
+            ArtView.Visibility = music ? Visibility.Visible : Visibility.Collapsed;
+
+            // the queue comes first in the music mode, and is the one shown
+            SidebarTabs.Items.Remove(RelatedTab);
+            SidebarTabs.Items.Remove(QueueTab);
+            if (music)
+            {
+                SidebarTabs.Items.Add(QueueTab);
+                SidebarTabs.Items.Add(RelatedTab);
+            }
+            else
+            {
+                SidebarTabs.Items.Add(RelatedTab);
+                SidebarTabs.Items.Add(QueueTab);
+            }
+            SidebarTabs.SelectedIndex = 0;
+
+            // the player bar has the repeat and shuffle toggles; the clear button has no place yet
+            QueueFooter.Visibility = music ? Visibility.Collapsed : Visibility.Visible;
+
+            RelatedList.ItemTemplate = (DataTemplate)FindResource(music ? "MusicRelatedItemTemplate" : "RelatedVideoTemplate");
+            QueueList.ItemTemplate = (DataTemplate)FindResource(music ? "MusicQueueItemTemplate" : "QueueItemTemplate");
+
+            ApplyLayout();
+            UpdatePlayerBar();
+            UpdateVideoVisible();
         }
 
         #endregion
@@ -1287,8 +1383,11 @@ namespace YouTube.Views
 
         private void Play_Executed(object sender, ExecutedRoutedEventArgs e)
         {
-            var item = (VideoItem)e.Parameter;
+            PlayItem((VideoItem)e.Parameter);
+        }
 
+        private void PlayItem(VideoItem item)
+        {
             var index = PlaybackQueue.IndexOf(item.VideoId);
             if (index >= 0)
                 PlayQueueItem(index);
@@ -1530,7 +1629,17 @@ namespace YouTube.Views
                 var container = element as ListBoxItem;
                 if (container != null)
                 {
-                    if (!onGrip) return;
+                    if (!onGrip)
+                    {
+                        // music mode: a click anywhere on an item but the grip plays it
+                        var clicked = QueueList.ItemContainerGenerator.ItemFromContainer(container) as VideoItem;
+                        if (MusicMode && clicked != null)
+                        {
+                            PlayItem(clicked);
+                            e.Handled = true;
+                        }
+                        return;
+                    }
 
                     dragItem = QueueList.ItemContainerGenerator.ItemFromContainer(container) as VideoItem;
                     dragFrom = dragItem != null ? queue.IndexOf(dragItem) : -1;
@@ -1549,6 +1658,30 @@ namespace YouTube.Views
                     dragScrollTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(30) };
                     dragScrollTimer.Tick += DragScrollTimer_Tick;
                     dragScrollTimer.Start();
+                    return;
+                }
+
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+            }
+        }
+
+        // music mode: a click anywhere on a related item plays it
+        private void RelatedList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!MusicMode) return;
+
+            DependencyObject element = e.OriginalSource as DependencyObject;
+            while (element != null && element != RelatedList)
+            {
+                var container = element as ListBoxItem;
+                if (container != null)
+                {
+                    var item = RelatedList.ItemContainerGenerator.ItemFromContainer(container) as VideoItem;
+                    if (item != null)
+                    {
+                        PlayItem(item);
+                        e.Handled = true;
+                    }
                     return;
                 }
 
