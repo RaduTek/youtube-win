@@ -140,6 +140,7 @@
       <DependentUpon>ChannelPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\BrowsePage.cs" />
+    <Compile Include="Views\MusicPages.cs" />
     <Page Include="Views\WatchView.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

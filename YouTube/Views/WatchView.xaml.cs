@@ -207,7 +207,7 @@ namespace YouTube.Views
             // (its seek bar is kept up to date with the player's, shown or not)
             playerBar.SetMusicMode(MusicMode, onWatch);
             playerBar.VideoView.IsChecked = showVideoView;
-            playerBar.SetVideo(video.VideoId, video.Title, video.Author);
+            playerBar.SetVideo(video.VideoId, video.Entry.IsMusic ? video.Entry.GetThumbnailUrl(120, true) : null, video.Title, video.Author);
         }
 
         #endregion
@@ -515,6 +515,7 @@ namespace YouTube.Views
             // player
             player.Clear();
             CoverThumbnail.VideoId = entry.VideoId;
+            ArtThumbnail.Url = entry.IsMusic ? entry.GetThumbnailUrl(544, true) : null; // the album art of a song
             ArtThumbnail.VideoId = entry.VideoId;
             foreach (var seekBar in SeekBars)
             {
@@ -536,7 +537,7 @@ namespace YouTube.Views
 
             LoadRelated();
 
-            if (!complete) LoadFullDetails(entry.VideoId);
+            if (!complete) LoadFullDetails(entry);
         }
 
         // Plays the downloaded file if there is one, otherwise streams it (saving it as it plays, if enabled)
@@ -574,12 +575,13 @@ namespace YouTube.Views
         }
 
         // Full entry of a video from a feed: all of its streams, description, rating
-        private void LoadFullDetails(string videoId)
+        private void LoadFullDetails(Entry partial)
         {
+            var videoId = partial.VideoId;
             var requestId = detailsRequests.Next();
 
             Async.Run(
-                () => GDataClient.Video(videoId),
+                () => GDataClient.Video(partial),
                 full =>
                 {
                     if (!detailsRequests.IsCurrent(requestId) || video == null || video.VideoId != videoId) return;
@@ -1397,7 +1399,7 @@ namespace YouTube.Views
 
         private void LoadRelated()
         {
-            var videoId = video.VideoId;
+            var current = video.Entry;
 
             related.Clear();
             RelatedError.Visibility = Visibility.Collapsed;
@@ -1406,7 +1408,7 @@ namespace YouTube.Views
             var requestId = relatedRequests.Next();
 
             Async.Run(
-                () => GDataClient.Related(videoId),
+                () => GDataClient.Related(current),
                 feed =>
                 {
                     if (!relatedRequests.IsCurrent(requestId)) return;
@@ -1416,7 +1418,9 @@ namespace YouTube.Views
                     if (feed.Entries != null)
                     {
                         foreach (var entry in feed.Entries)
-                            related.Add(new VideoItem(entry));
+                        {
+                            if (entry.VideoId != null) related.Add(new VideoItem(entry));
+                        }
                     }
 
                     if (related.Count > 0)

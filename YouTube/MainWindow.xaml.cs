@@ -85,7 +85,7 @@ namespace YouTube
         /// </summary>
         private string HomeFeed
         {
-            get { return musicMode ? "most_popular_Music" : "most_popular"; }
+            get { return musicMode ? "music:home" : "most_popular"; }
         }
 
         public void SetMusicMode(bool music)
@@ -201,7 +201,11 @@ namespace YouTube
         public void SearchFor(string query)
         {
             SetSearchText(query);
-            Navigate(new Views.SearchPage(query));
+
+            if (musicMode)
+                Navigate(new Views.MusicSearchPage(query));
+            else
+                Navigate(new Views.SearchPage(query));
         }
 
         /// <summary>
@@ -211,6 +215,13 @@ namespace YouTube
         {
             if (video.Author == null) return;
 
+            // the artist of a song
+            if (video.IsMusic)
+            {
+                OpenArtist(Views.VideoDetails.GetChannelId(video), video.Author.Title);
+                return;
+            }
+
             OpenChannel(Views.VideoDetails.GetChannelId(video), video.Author.Title);
         }
 
@@ -219,6 +230,23 @@ namespace YouTube
             if (string.IsNullOrEmpty(channelId)) return;
 
             Navigate(new Views.ChannelPage(channelId, title));
+        }
+
+        public void OpenArtist(string artistId, string title)
+        {
+            if (string.IsNullOrEmpty(artistId)) return;
+
+            Navigate(new Views.ArtistPage(artistId, title));
+        }
+
+        /// <summary>
+        /// An album or a playlist of the music API, from the address of its feed
+        /// </summary>
+        public void OpenMusicList(string feedUrl, string title)
+        {
+            if (string.IsNullOrEmpty(feedUrl)) return;
+
+            Navigate(new Views.MusicListPage(feedUrl, title));
         }
 
         public void OpenPlaylist(string playlistId, string title)

@@ -29,6 +29,16 @@ namespace YouTube.Data
         [XmlIgnore]
         public bool CountHintSpecified { get; set; }
 
+        // On album feeds (music API)
+        [XmlElement("year", Namespace = Xmlns.Music)]
+        public string Year { get; set; }
+
+        [XmlElement("albumType", Namespace = Xmlns.Music)]
+        public string AlbumType { get; set; }
+
+        [XmlElement("totalDuration", Namespace = Xmlns.Music)]
+        public string TotalDuration { get; set; }
+
         public string GetNextUrl()
         {
             if (Links == null) return null;

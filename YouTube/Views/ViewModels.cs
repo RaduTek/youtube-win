@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows.Input;
 using YouTube.Data;
@@ -75,9 +76,21 @@ namespace YouTube.Views
             get { return (Entry.Content ?? "").Replace("\r", " ").Replace("\n", " "); }
         }
 
+        // the channel, or the artists of a song
         public string Author
         {
-            get { return Entry.Author != null ? Entry.Author.Title : ""; }
+            get { return VideoDetails.GetAuthorNames(Entry); }
+        }
+
+        // pictures of songs are square album art (null for the videos of the video API: the picture of the video is used)
+        public string ThumbnailUrl
+        {
+            get { return Entry.IsMusic ? Entry.GetThumbnailUrl(226, true) : null; }
+        }
+
+        public string SmallThumbnailUrl
+        {
+            get { return Entry.IsMusic ? Entry.GetThumbnailUrl(120, true) : null; }
         }
 
         public string AuthorText
@@ -97,24 +110,42 @@ namespace YouTube.Views
 
         public string ViewsText
         {
-            get { return (Entry.Statistics != null ? Entry.Statistics.ViewCount : 0).ToString("N0") + " views"; }
+            get
+            {
+                var views = Entry.Statistics != null ? Entry.Statistics.ViewCount : 0;
+                return views <= 0 && Entry.IsMusic ? "" : views.ToString("N0") + " views"; // songs often have no count
+            }
         }
 
+        // empty for the songs, which have no date of publishing
         public string PublishedText
         {
-            get { return Utils.FormatRelativeDate(Entry.Published); }
+            get { return Entry.Published.Year < 1990 ? "" : Utils.FormatRelativeDate(Entry.Published); }
         }
 
         // " | 1,234 views | 2 weeks ago", after the author on results
         public string InfoText
         {
-            get { return " | " + ViewsText + " | " + PublishedText; }
+            get { return Join(" | ", true); }
         }
 
         // "1,234 views • 2 weeks ago", on related items
         public string StatsText
         {
-            get { return ViewsText + " • " + PublishedText; }
+            get { return Join(" • ", false); }
+        }
+
+        private string Join(string separator, bool leading)
+        {
+            var text = "";
+
+            foreach (var part in new[] { ViewsText, PublishedText })
+            {
+                if (part.Length == 0) continue;
+                text += (text.Length > 0 || leading ? separator : "") + part;
+            }
+
+            return text;
         }
 
         public bool IsQueued { get; private set; }
@@ -280,16 +311,42 @@ namespace YouTube.Views
 
         public string ThumbnailUrl
         {
+            get { return Entry.IsMusic ? Entry.GetThumbnailUrl(226) : Entry.GetThumbnailUrl(0); }
+        }
+
+        /// <summary>
+        /// An album or a playlist of the music API (opened as a list of songs)
+        /// </summary>
+        public bool IsMusic
+        {
+            get { return Entry.IsMusic; }
+        }
+
+        // the number of videos is on the thumbnail of a playlist (not of an album, where it isn't known)
+        public System.Windows.Visibility CountVisibility
+        {
+            get { return Entry.IsMusic || Entry.CountHint <= 0 ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible; }
+        }
+
+        // an album: "Album • Daft Punk • 1997"
+        public string MusicInfoText
+        {
             get
             {
-                var thumbnails = Entry.Media != null ? Entry.Media.Thumbnails : null;
-                return thumbnails != null && thumbnails.Length > 0 ? thumbnails[0].Url : null;
+                var parts = new List<string>();
+
+                if (Entry.MusicKind == "music.album" && !string.IsNullOrEmpty(Entry.AlbumType)) parts.Add(Entry.AlbumType);
+                var author = VideoDetails.GetAuthorNames(Entry);
+                if (author.Length > 0) parts.Add(author);
+                if (!string.IsNullOrEmpty(Entry.Year)) parts.Add(Entry.Year);
+
+                return string.Join(" • ", parts.ToArray());
             }
         }
 
         public string VideoCountText
         {
-            get { return FormatVideoCount(Entry.CountHint); }
+            get { return Entry.IsMusic ? MusicInfoText : FormatVideoCount(Entry.CountHint); }
         }
 
         // under the number on the thumbnail
@@ -333,7 +390,13 @@ namespace YouTube.Views
 
         public string ThumbnailUrl
         {
-            get { return Entry.Thumbnail != null ? Entry.Thumbnail.Url : null; }
+            get { return Entry.Thumbnail != null ? Entry.Thumbnail.Url : Entry.GetThumbnailUrl(226); }
+        }
+
+        // an artist of the music API
+        public bool IsMusic
+        {
+            get { return Entry.IsMusic; }
         }
 
         // empty when the server doesn't know (search results often carry no counts)
@@ -399,7 +462,7 @@ namespace YouTube.Views
 
         public string Author
         {
-            get { return Entry.Author != null ? Entry.Author.Title : ""; }
+            get { return GetAuthorNames(Entry); }
         }
 
         public string ChannelId
@@ -489,6 +552,24 @@ namespace YouTube.Views
             }
 
             OnAllChanged();
+        }
+
+        /// <summary>
+        /// The names of the authors, separated by commas (a song can have several artists)
+        /// </summary>
+        public static string GetAuthorNames(Entry entry)
+        {
+            if (entry.Authors == null || entry.Authors.Count == 0) return "";
+            if (entry.Authors.Count == 1) return entry.Authors[0].Title;
+
+            var names = new List<string>();
+            foreach (var author in entry.Authors)
+            {
+                if (!string.IsNullOrEmpty(author.Title) && !names.Contains(author.Title))
+                    names.Add(author.Title);
+            }
+
+            return string.Join(", ", names.ToArray());
         }
 
         public static string GetChannelId(Entry video)

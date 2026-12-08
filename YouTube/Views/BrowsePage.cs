@@ -32,12 +32,21 @@ namespace YouTube.Views
             CommandBindings.Add(new CommandBinding(VideoCommands.OpenPlaylist, (s, e) =>
             {
                 var playlist = (PlaylistItem)e.Parameter;
-                MainWindow.Instance.OpenPlaylist(playlist.PlaylistId, playlist.Title);
+
+                // an album or a playlist of the music API is a list of songs, loaded from its own feed
+                if (playlist.IsMusic)
+                    MainWindow.Instance.OpenMusicList(playlist.Entry.GetContentFeedUrl(), playlist.Title);
+                else
+                    MainWindow.Instance.OpenPlaylist(playlist.PlaylistId, playlist.Title);
             }));
             CommandBindings.Add(new CommandBinding(VideoCommands.OpenChannelItem, (s, e) =>
             {
                 var channel = (ChannelItem)e.Parameter;
-                MainWindow.Instance.OpenChannel(channel.ChannelId, channel.Title);
+
+                if (channel.IsMusic)
+                    MainWindow.Instance.OpenArtist(channel.ChannelId, channel.Title);
+                else
+                    MainWindow.Instance.OpenChannel(channel.ChannelId, channel.Title);
             }));
         }
 
@@ -90,6 +99,7 @@ namespace YouTube.Views
         private LocalFeed local;
         private int shownCount;
         private bool shown;
+        private readonly string musicFeed;
 
         public FeedPage(string name)
         {
@@ -106,6 +116,16 @@ namespace YouTube.Views
                 case "internal_downloads":
                     local = LocalFeed.Downloads;
                     break;
+            }
+
+            // the feeds of the music mode: music:home, music:charts, ...
+            if (name.StartsWith("music:", StringComparison.Ordinal))
+            {
+                musicFeed = name.Substring(6);
+
+                // the charts of songs are lists of numbered songs
+                if (musicFeed == "top_videos" || musicFeed == "top_100_videos" || musicFeed == "top_live" || musicFeed == "trending")
+                    results.SetFixedLayout(BrowseLayout.Playlist);
             }
 
             Content = results;
@@ -137,6 +157,10 @@ namespace YouTube.Views
             {
                 shownCount = local.Feed.Entries.Count;
                 results.ShowLocalFeed(local);
+            }
+            else if (musicFeed != null)
+            {
+                results.LoadFeed(GDataClient.MusicStandardFeedUrl(musicFeed), null, ListKind.Mixed, null);
             }
             else
             {

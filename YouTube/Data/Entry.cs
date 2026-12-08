@@ -20,8 +20,137 @@ namespace YouTube.Data
         [XmlElement("content", Namespace = Xmlns.Atom)]
         public string Content { get; set; }
 
+        // a song can have several artists; the first one is the main author
         [XmlElement("author", Namespace = Xmlns.Atom)]
-        public Author Author { get; set; }
+        public List<Author> Authors { get; set; }
+
+        [XmlIgnore]
+        public Author Author
+        {
+            get { return Authors != null && Authors.Count > 0 ? Authors[0] : null; }
+            set { Authors = value != null ? new List<Author> { value } : null; }
+        }
+
+        // the kind of an entry of the music API is in its gd:kind category (...#music.song)
+        [XmlElement("category", Namespace = Xmlns.Atom)]
+        public List<AtomCategory> Categories { get; set; }
+
+        [XmlElement("link", Namespace = Xmlns.Atom)]
+        public List<Link> Links { get; set; }
+
+        // feeds of the entry's contents (the tracks of an album or playlist)
+        [XmlElement("feedLink", Namespace = Xmlns.Gd)]
+        public List<FeedLink> FeedLinks { get; set; }
+
+        // song, official_video, ... (music API)
+        [XmlElement("videoType", Namespace = Xmlns.Music)]
+        public string VideoType { get; set; }
+
+        // position in a chart
+        [XmlElement("rank", Namespace = Xmlns.Music)]
+        public int Rank { get; set; }
+
+        [XmlIgnore]
+        public bool RankSpecified { get; set; }
+
+        // the section of the music home page the entry is in
+        [XmlElement("shelf", Namespace = Xmlns.Music)]
+        public string Shelf { get; set; }
+
+        [XmlElement("year", Namespace = Xmlns.Music)]
+        public string Year { get; set; }
+
+        // Album, Single, EP
+        [XmlElement("albumType", Namespace = Xmlns.Music)]
+        public string AlbumType { get; set; }
+
+        [XmlElement("trackNumber", Namespace = Xmlns.Music)]
+        public int TrackNumber { get; set; }
+
+        [XmlIgnore]
+        public bool TrackNumberSpecified { get; set; }
+
+        // "3 hours, 2 minutes", on albums
+        [XmlElement("totalDuration", Namespace = Xmlns.Music)]
+        public string TotalDuration { get; set; }
+
+        /// <summary>
+        /// What an entry of the music API is: music.song, music.album, music.playlist or music.artist (null for the others)
+        /// </summary>
+        [XmlIgnore]
+        public string MusicKind
+        {
+            get
+            {
+                if (Categories == null) return null;
+
+                foreach (var category in Categories)
+                {
+                    var term = category.Term;
+                    var index = term != null ? term.IndexOf("#music.", StringComparison.Ordinal) : -1;
+                    if (index >= 0) return term.Substring(index + 1);
+                }
+
+                return null;
+            }
+        }
+
+        [XmlIgnore]
+        public bool IsMusic
+        {
+            get { return MusicKind != null; }
+        }
+
+        /// <summary>
+        /// Link of a feed of the entry (an album's tracks, a playlist's videos), null if it has none
+        /// </summary>
+        public string GetContentFeedUrl()
+        {
+            if (FeedLinks != null)
+            {
+                foreach (var link in FeedLinks)
+                {
+                    if (!string.IsNullOrEmpty(link.Href)) return link.Href;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Address of the picture with at least the width (the smallest that is, else the largest); null if the
+        /// entry has none. The pictures of the music API are square.
+        /// </summary>
+        public string GetThumbnailUrl(int width)
+        {
+            return GetThumbnailUrl(width, false);
+        }
+
+        /// <param name="squareOnly">only the square pictures (album art); a song of a chart only has the picture of its video</param>
+        public string GetThumbnailUrl(int width, bool squareOnly)
+        {
+            var thumbnails = Media != null ? Media.Thumbnails : null;
+            if (thumbnails == null || thumbnails.Length == 0) return null;
+
+            MediaThumbnail best = null;
+            foreach (var thumbnail in thumbnails)
+            {
+                if (string.IsNullOrEmpty(thumbnail.Url)) continue;
+                if (squareOnly && (thumbnail.Width <= 0 || thumbnail.Width != thumbnail.Height)) continue;
+
+                if (best == null) { best = thumbnail; continue; }
+
+                var fits = thumbnail.Width >= width;
+                var bestFits = best.Width >= width;
+
+                if (fits && (!bestFits || thumbnail.Width < best.Width))
+                    best = thumbnail;
+                else if (!fits && !bestFits && thumbnail.Width > best.Width)
+                    best = thumbnail;
+            }
+
+            return best != null ? best.Url : null;
+        }
 
         [XmlElement("group", Namespace = Xmlns.Media)]
         public MediaGroup Media { get; set; }
@@ -67,7 +196,15 @@ namespace YouTube.Data
         [XmlIgnore]
         public string VideoId
         {
-            get { return Media != null && Media.VideoId != null ? Media.VideoId.Id : null; }
+            get
+            {
+                if (Media == null || Media.VideoId == null) return null;
+
+                // the music API gives the id as the text of the tag, the video API as its id attribute
+                var id = Media.VideoId.Id;
+                if (string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(Media.VideoId.Value)) id = Media.VideoId.Value.Trim();
+                return id;
+            }
         }
 
         public Entry Clone()
@@ -97,6 +234,24 @@ namespace YouTube.Data
 
         [XmlElement("userId", Namespace = Xmlns.YouTube)]
         public string UserId { get; set; }
+    }
+
+    public class AtomCategory
+    {
+        [XmlAttribute("scheme")]
+        public string Scheme { get; set; }
+
+        [XmlAttribute("term")]
+        public string Term { get; set; }
+    }
+
+    public class FeedLink
+    {
+        [XmlAttribute("rel")]
+        public string Relationship { get; set; }
+
+        [XmlAttribute("href")]
+        public string Href { get; set; }
     }
 
     public class YtRating

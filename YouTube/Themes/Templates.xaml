@@ -182,7 +182,7 @@
             </Grid.ColumnDefinitions>
 
             <Grid x:Name="Thumb" Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
-                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" DecodeWidth="120" />
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding SmallThumbnailUrl}" VideoId="{Binding VideoId}" DecodeWidth="120" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -238,7 +238,7 @@
             </Grid.ColumnDefinitions>
 
             <Grid x:Name="Thumb" Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
-                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" DecodeWidth="120" />
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding SmallThumbnailUrl}" VideoId="{Binding VideoId}" DecodeWidth="120" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -274,7 +274,7 @@
     <DataTemplate x:Key="BrowseGridVideoTemplate" DataType="{x:Type v:VideoItem}">
         <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
             <Grid x:Name="Thumb" Style="{StaticResource BrowseThumbLarge}" Background="Black" ClipToBounds="True">
-                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" HighQuality="True" DecodeWidth="320" />
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding ThumbnailUrl}" VideoId="{Binding VideoId}" HighQuality="True" DecodeWidth="320" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -317,7 +317,7 @@
                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,22,0,0" />
 
             <Grid x:Name="Thumb" Grid.Column="1" Style="{StaticResource BrowseThumbSmall}" VerticalAlignment="Top" Background="Black" ClipToBounds="True">
-                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" VideoId="{Binding VideoId}" DecodeWidth="120" />
+                <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding SmallThumbnailUrl}" VideoId="{Binding VideoId}" DecodeWidth="120" />
                 <Border Style="{StaticResource DurationBadge}">
                     <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
                 </Border>
@@ -367,7 +367,8 @@
             <Grid x:Name="Thumb" Background="Black" ClipToBounds="True">
                 <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding ThumbnailUrl}" DecodeWidth="320" />
                 <!-- band on the right, like the playlist thumbnails of the time -->
-                <Border Width="44" HorizontalAlignment="Right" Background="{StaticResource CoverShadeBrush}">
+                <Border Width="44" HorizontalAlignment="Right" Background="{StaticResource CoverShadeBrush}"
+                        Visibility="{Binding CountVisibility}">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Entry.CountHint}" FontSize="13" FontWeight="Bold" Foreground="White"
                                    HorizontalAlignment="Center" />
@@ -720,7 +721,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Grid x:Name="Thumb" Width="40" Height="40" Background="Black" ClipToBounds="True">
-                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" VideoId="{Binding VideoId}" DecodeWidth="80" />
+                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" Url="{Binding SmallThumbnailUrl}" VideoId="{Binding VideoId}" DecodeWidth="80" />
                     <!-- not a button: the whole item plays on a click (WatchView), without the delay for the touch hover -->
                     <Grid x:Name="Overlay" Visibility="Collapsed" IsHitTestVisible="False">
                         <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />
@@ -758,7 +759,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Grid x:Name="Thumb" Width="40" Height="40" Background="Black" ClipToBounds="True">
-                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" VideoId="{Binding VideoId}" DecodeWidth="80" />
+                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" Url="{Binding SmallThumbnailUrl}" VideoId="{Binding VideoId}" DecodeWidth="80" />
                     <!-- not a button: the whole item plays on a click (WatchView), without the delay for the touch hover -->
                     <Grid x:Name="Overlay" Visibility="Collapsed" IsHitTestVisible="False">
                         <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />

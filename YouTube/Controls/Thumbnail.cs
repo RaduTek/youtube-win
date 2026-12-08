@@ -147,6 +147,9 @@ namespace YouTube.Controls
 
             if (!string.IsNullOrEmpty(url))
             {
+                // real pictures (square album art) are shown as they are: not enlarged like the video pictures
+                RenderTransform = Transform.Identity;
+
                 ThumbnailLoader.LoadUrl(url, width, delegate(ImageSource image)
                 {
                     if (Url != url || DecodeWidth != width) return;
@@ -155,6 +158,8 @@ namespace YouTube.Controls
                 });
                 return;
             }
+
+            ClearValue(RenderTransformProperty);
 
             if (string.IsNullOrEmpty(videoId)) return;
 

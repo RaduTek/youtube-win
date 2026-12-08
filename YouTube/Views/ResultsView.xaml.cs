@@ -15,7 +15,8 @@ namespace YouTube.Views
         Videos,
         NumberedVideos, // playlist page
         Playlists, // channel Playlists tab, playlist search
-        Channels // channel search
+        Channels, // channel search
+        Mixed // music: songs, albums, playlists and artists, each as what it is; sectioned by shelf (home)
     }
 
     /// <summary>
@@ -34,6 +35,7 @@ namespace YouTube.Views
         private readonly ObservableCollection<object> items = new ObservableCollection<object>();
         private List<Entry> feedEntries = new List<Entry>(); // entries of the shown feed, become the queue on play
         private ListKind listKind;
+        private string lastShelf; // the section of the last item of a Mixed list
         private string nextUrl;
         private bool loadingMore;
         private LoadMoreItem loadMoreItem;
@@ -231,6 +233,7 @@ namespace YouTube.Views
             items.Clear();
             feedEntries = new List<Entry>();
             listKind = ListKind.Videos;
+            lastShelf = null;
             nextUrl = null;
             loadingMore = false;
             loadMoreItem = null;
@@ -265,11 +268,17 @@ namespace YouTube.Views
                 {
                     Text = listKind == ListKind.Playlists ? "No playlists."
                         : listKind == ListKind.Channels ? "No channels."
+                        : listKind == ListKind.Mixed ? "Nothing here."
                         : "No videos."
                 });
 
             for (var i = 0; i < feedEntries.Count; i++)
+            {
+                var section = GetShelfSection(feedEntries[i]);
+                if (section != null) items.Add(section);
+
                 items.Add(CreateItem(feedEntries[i], i));
+            }
 
             UpdateLoadMore();
             ResultsScroller.ScrollToTop();
@@ -284,11 +293,31 @@ namespace YouTube.Views
             nextUrl = null;
         }
 
+        // The title of the shelf the entry starts, in a Mixed list (the music home is made of shelves)
+        private BrowseSection GetShelfSection(Entry entry)
+        {
+            if (listKind != ListKind.Mixed || string.IsNullOrEmpty(entry.Shelf) || entry.Shelf == lastShelf) return null;
+
+            lastShelf = entry.Shelf;
+            return new BrowseSection { Title = entry.Shelf };
+        }
+
         // the list item of the entry at the index of the feed
         private object CreateItem(Entry entry, int index)
         {
             switch (listKind)
             {
+                case ListKind.Mixed:
+                    switch (entry.MusicKind)
+                    {
+                        case "music.album":
+                        case "music.playlist":
+                            return new PlaylistItem(entry);
+                        case "music.artist":
+                            return new ChannelItem(entry);
+                        default:
+                            return new VideoItem(entry) { Number = entry.RankSpecified ? entry.Rank : index + 1 };
+                    }
                 case ListKind.Playlists:
                     return new PlaylistItem(entry);
                 case ListKind.Channels:
@@ -381,6 +410,10 @@ namespace YouTube.Views
                         foreach (var entry in feed.Entries)
                         {
                             feedEntries.Add(entry);
+
+                            var section = GetShelfSection(entry);
+                            if (section != null) items.Insert(index++, section);
+
                             items.Insert(index++, CreateItem(entry, feedEntries.Count - 1));
                         }
                     }

@@ -157,7 +157,8 @@ namespace YouTube
 
             foreach (var entry in entries)
             {
-                if (IndexOf(entry.VideoId) < 0)
+                // albums, artists and the like in a music feed aren't playable
+                if (entry.VideoId != null && IndexOf(entry.VideoId) < 0)
                     Items.Add(entry.Clone());
             }
 
@@ -172,7 +173,7 @@ namespace YouTube
         {
             foreach (var entry in feed.Entries)
             {
-                if (IndexOf(entry.VideoId) < 0)
+                if (entry.VideoId != null && IndexOf(entry.VideoId) < 0)
                     Items.Add(entry.Clone());
             }
 

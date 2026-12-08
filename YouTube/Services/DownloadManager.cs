@@ -407,7 +407,7 @@ namespace YouTube
 
             try
             {
-                full = GDataClient.Video(entry.VideoId);
+                full = GDataClient.Video(entry);
             }
             catch (Exception)
             {

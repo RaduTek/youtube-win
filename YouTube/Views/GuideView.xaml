@@ -29,8 +29,18 @@
                 <!-- music -->
                 <StackPanel x:Name="MusicSections" Visibility="Collapsed">
                     <TextBlock Text="Explore" Style="{StaticResource GuideHeader}" />
-                    <c:GuideButton FeedName="most_popular_Music" Content="Popular Music" Click="Guide_Click"
+                    <c:GuideButton FeedName="music:home" Content="Home" Click="Guide_Click"
                                    Icon="{t:Icon FeedMusic}" CheckedIcon="{t:Icon FeedMusic_Selected}" />
+                    <c:GuideButton FeedName="music:charts" Content="Charts" Click="Guide_Click"
+                                   Icon="{t:Icon FeedTrending}" CheckedIcon="{t:Icon FeedTrending_Selected}" />
+                    <c:GuideButton FeedName="music:top_videos" Content="Top Songs" Click="Guide_Click"
+                                   Icon="{t:Icon FeedFavorites}" CheckedIcon="{t:Icon FeedFavorites_Selected}" />
+                    <c:GuideButton FeedName="music:top_100_videos" Content="Top 100" Click="Guide_Click"
+                                   Icon="{t:Icon FeedTrending}" CheckedIcon="{t:Icon FeedTrending_Selected}" />
+                    <c:GuideButton FeedName="music:top_artists" Content="Top Artists" Click="Guide_Click"
+                                   Icon="{t:Icon FeedMusic}" CheckedIcon="{t:Icon FeedMusic_Selected}" />
+                    <c:GuideButton FeedName="music:top_live" Content="Live" Click="Guide_Click"
+                                   Icon="{t:Icon FeedTrending}" CheckedIcon="{t:Icon FeedTrending_Selected}" />
                 </StackPanel>
 
                 <TextBlock x:Name="LibraryHeader" Text="My YouTube" Style="{StaticResource GuideHeader}" />

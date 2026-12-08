@@ -141,8 +141,36 @@ namespace YouTube.Api
 
             streams.Sort((a, b) => Rank(a, preferred).CompareTo(Rank(b, preferred)));
 
+            // songs only have audio: the best one (the first, 140), then the lower one
+            if (streams.Count == 0)
+                streams.AddRange(GetAudioStreams(entry));
+
             return streams;
         }
+
+        /// <summary>
+        /// Audio streams of the entry (AAC 128 kbps, then 48 kbps), best first
+        /// </summary>
+        public static List<MediaContent> GetAudioStreams(Entry entry)
+        {
+            var streams = new List<MediaContent>();
+            if (entry == null || entry.Media == null || entry.Media.Contents == null) return streams;
+
+            foreach (var content in entry.Media.Contents)
+            {
+                if (string.IsNullOrEmpty(content.Url)) continue;
+                if (content.Format != AudioHighFormat && content.Format != AudioLowFormat) continue;
+                if (streams.Exists(s => s.Format == content.Format)) continue;
+
+                streams.Add(content);
+            }
+
+            streams.Sort((a, b) => b.Format.CompareTo(a.Format)); // 140 before 139
+            return streams;
+        }
+
+        public const int AudioHighFormat = 140;
+        public const int AudioLowFormat = 139;
 
         public static List<MediaContent> GetStreams(Entry entry)
         {

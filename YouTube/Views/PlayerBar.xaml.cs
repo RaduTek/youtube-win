@@ -51,8 +51,9 @@ namespace YouTube.Views
             TimeText.Text = text;
         }
 
-        public void SetVideo(string videoId, string title, string channel)
+        public void SetVideo(string videoId, string thumbnailUrl, string title, string channel)
         {
+            Thumb.Url = thumbnailUrl; // the album art of a song, else the video's picture
             Thumb.VideoId = videoId;
             TitleText.Text = title;
             TitleText.ToolTip = title;

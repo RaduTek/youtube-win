@@ -276,7 +276,8 @@ namespace YouTube.Player.MediaFoundation
                     }
                 }
 
-                if (!hasVideo) throw new InvalidOperationException("The video has no video stream Media Foundation can play.");
+                // songs are audio only: there's no video renderer (no display) then
+                if (!hasVideo && !hasAudio) throw new InvalidOperationException("The video has no stream Media Foundation can play.");
                 return topology;
             }
             catch (Exception)

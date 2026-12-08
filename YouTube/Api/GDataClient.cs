@@ -168,6 +168,52 @@ namespace YouTube.Api
             return BuildUrl("feeds/api/playlists/" + Uri.EscapeDataString(playlistId));
         }
 
+        #region Music
+
+        // the music API: songs, music videos, artists, albums and playlists, under feeds/api/music
+
+        /// <summary>
+        /// Search of a kind of music result: songs, videos, artists, albums or playlists
+        /// </summary>
+        public static string MusicSearchUrl(string kind, string query)
+        {
+            if (kind == "playlists")
+                return BuildUrl("feeds/api/music/playlists", "q", query, "type", "community");
+
+            return BuildUrl("feeds/api/music/" + kind, "q", query);
+        }
+
+        /// <summary>
+        /// A feed of the music home (home) and charts (charts, top_artists, top_videos, top_100_videos, top_live, trending)
+        /// </summary>
+        public static string MusicStandardFeedUrl(string feedName)
+        {
+            return BuildUrl("feeds/api/music/standardfeeds/" + feedName);
+        }
+
+        public static string MusicArtistUrl(string artistId)
+        {
+            return BuildUrl("feeds/api/music/artists/" + Uri.EscapeDataString(artistId));
+        }
+
+        /// <summary>
+        /// A list of an artist: songs, albums, singles, videos, playlists or related (artists)
+        /// </summary>
+        public static string MusicArtistFeedUrl(string artistId, string list)
+        {
+            return BuildUrl("feeds/api/music/artists/" + Uri.EscapeDataString(artistId) + "/" + list);
+        }
+
+        /// <summary>
+        /// Songs that follow a song (its radio)
+        /// </summary>
+        public static string MusicRelatedUrl(string songId)
+        {
+            return BuildUrl("feeds/api/music/songs/" + songId + "/related");
+        }
+
+        #endregion
+
         public static Feed Search(string query)
         {
             return GetFeed(SearchUrl(query));
@@ -183,6 +229,17 @@ namespace YouTube.Api
             return GetFeed(RelatedUrl(videoId));
         }
 
+        /// <summary>
+        /// Related items of a video, or the radio of a song
+        /// </summary>
+        public static Feed Related(Entry entry)
+        {
+            if (entry != null && entry.MusicKind == "music.song")
+                return GetFeed(MusicRelatedUrl(entry.VideoId));
+
+            return Related(entry.VideoId);
+        }
+
         public static Feed Comments(string videoId)
         {
             return GetFeed(BuildUrl("feeds/api/videos/" + videoId + "/comments"));
@@ -196,6 +253,17 @@ namespace YouTube.Api
         public static Feed Playlist(string playlistId)
         {
             return GetFeed(PlaylistUrl(playlistId));
+        }
+
+        /// <summary>
+        /// The full entry of a video from a feed: a song comes from the music API (its audio streams)
+        /// </summary>
+        public static Entry Video(Entry partial)
+        {
+            if (partial.MusicKind == "music.song")
+                return GetEntry(BuildUrl("feeds/api/music/songs/" + partial.VideoId));
+
+            return Video(partial.VideoId);
         }
 
         /// <summary>
