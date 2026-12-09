@@ -53,15 +53,15 @@
     </Style>
 
     <!--
-        Sizes of the browse thumbnails: 16:9, or square in the music mode (BrowseItemsPanel.MusicMode). Small: 120 wide,
-        in the List, Tiles and playlist layouts; Large: the width of the cell, in the Grid layout.
+        Sizes of the browse thumbnails: 16:9, or square in the music mode (BrowseItemsPanel.MusicMode). Small: 120 wide (67 in the
+        music mode), in the List, Tiles and playlist layouts; Large: the width of the cell, in the Grid layout.
     -->
     <Style x:Key="BrowseThumbSmall" TargetType="FrameworkElement">
         <Setter Property="Width" Value="120" />
         <Setter Property="Height" Value="67" />
         <Style.Triggers>
             <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
-                <Setter Property="Height" Value="120" />
+                <Setter Property="Width" Value="67" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -78,11 +78,6 @@
     <!-- the cell of a tile: as high as the thumbnail -->
     <Style x:Key="BrowseTileCell" TargetType="FrameworkElement">
         <Setter Property="Height" Value="67" />
-        <Style.Triggers>
-            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
-                <Setter Property="Height" Value="120" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <!--
@@ -177,7 +172,7 @@
         <!-- as high as the thumbnail, or the text if it's taller -->
         <Grid MaxWidth="500" Margin="0,5,0,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -233,7 +228,7 @@
     <DataTemplate x:Key="BrowseTileVideoTemplate" DataType="{x:Type v:VideoItem}">
         <Grid Style="{StaticResource BrowseTileCell}" Margin="0,5,0,8" ClipToBounds="True">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -269,7 +264,7 @@
 
     <!--
         Grid: large thumbnail, title on up to two lines and info below; no description. A fixed size cell
-        (200 wide, BrowseItemsPanel.GridWidth): the text always takes the space of a two line title, so the rows line up.
+        (190 wide, BrowseItemsPanel.GridWidth): the text always takes the space of a two line title, so the rows line up.
     -->
     <DataTemplate x:Key="BrowseGridVideoTemplate" DataType="{x:Type v:VideoItem}">
         <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
@@ -309,7 +304,7 @@
         <Grid MaxWidth="528" Margin="0,5,0,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="28" />
-                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -389,7 +384,7 @@
     <DataTemplate x:Key="BrowseListPlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
         <Grid MaxWidth="500" Margin="0,5,0,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -411,7 +406,7 @@
     <DataTemplate x:Key="BrowseTilePlaylistTemplate" DataType="{x:Type v:PlaylistItem}">
         <Grid Style="{StaticResource BrowseTileCell}" Margin="0,5,0,8" ClipToBounds="True">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 

@@ -64,8 +64,12 @@ namespace YouTube.Views
         // At the default window size the results are ~640 wide: 2 tiles or 3 grid cells.
         private const double TileWidth = 300;
         private const int TileMaxColumns = 3;
-        private const double GridWidth = 200;
+        private const double GridWidth = 190;
         private const int GridMaxColumns = 5;
+
+        // Music: square thumbnails as wide as the cell; 5 to a row at a window width of 1024 (4 videos)
+        private const double MusicGridWidth = 148;
+        private const int MusicGridMaxColumns = 7;
 
         // List and Playlist: one item per row, as wide as the panel
         private bool IsStacked
@@ -87,8 +91,9 @@ namespace YouTube.Views
         private Columns GetColumns(double width)
         {
             var tiles = GetLayout(this) == BrowseLayout.Tiles;
-            var cellWidth = tiles ? TileWidth : GridWidth;
-            var maxColumns = tiles ? TileMaxColumns : GridMaxColumns;
+            var music = GetMusicMode(this);
+            var cellWidth = tiles ? TileWidth : (music ? MusicGridWidth : GridWidth);
+            var maxColumns = tiles ? TileMaxColumns : (music ? MusicGridMaxColumns : GridMaxColumns);
 
             var count = (int)Math.Floor((width + ColumnGap) / (cellWidth + ColumnGap));
             count = Math.Max(1, Math.Min(maxColumns, count));

@@ -1635,13 +1635,8 @@ namespace YouTube.Views
                 {
                     if (!onGrip)
                     {
-                        // music mode: a click anywhere on an item but the grip plays it
-                        var clicked = QueueList.ItemContainerGenerator.ItemFromContainer(container) as VideoItem;
-                        if (MusicMode && clicked != null)
-                        {
-                            PlayItem(clicked);
-                            e.Handled = true;
-                        }
+                        // music mode: a click anywhere on an item but the grip plays it (when released, see PressItem)
+                        PressItem(QueueList, container, e);
                         return;
                     }
 
@@ -1669,6 +1664,51 @@ namespace YouTube.Views
             }
         }
 
+        // An item is played when the button is released on it without the pointer having moved: pressing and swiping
+        // (scrolling with the touch screen) doesn't play it
+        private VideoItem pressedItem;
+        private Point pressedAt;
+        private ListBox pressedList;
+
+        private void PressItem(ListBox list, ListBoxItem container, MouseButtonEventArgs e)
+        {
+            pressedItem = MusicMode ? list.ItemContainerGenerator.ItemFromContainer(container) as VideoItem : null;
+            pressedList = list;
+            pressedAt = e.GetPosition(list);
+
+            // (a release that didn't reach the list leaves the handler of the last press)
+            list.PreviewMouseLeftButtonUp -= Item_PreviewMouseLeftButtonUp;
+            if (pressedItem != null) list.PreviewMouseLeftButtonUp += Item_PreviewMouseLeftButtonUp;
+        }
+
+        private void Item_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var list = (ListBox)sender;
+            list.PreviewMouseLeftButtonUp -= Item_PreviewMouseLeftButtonUp;
+
+            var item = pressedItem;
+            pressedItem = null;
+            if (item == null || list != pressedList) return;
+
+            var moved = e.GetPosition(list) - pressedAt;
+            if (Math.Abs(moved.X) > SystemParameters.MinimumHorizontalDragDistance ||
+                Math.Abs(moved.Y) > SystemParameters.MinimumVerticalDragDistance) return;
+
+            // released on the item pressed
+            DependencyObject element = e.OriginalSource as DependencyObject;
+            while (element != null && element != list)
+            {
+                var container = element as ListBoxItem;
+                if (container != null)
+                {
+                    if (list.ItemContainerGenerator.ItemFromContainer(container) == item) PlayItem(item);
+                    return;
+                }
+
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+            }
+        }
+
         // music mode: a click anywhere on a related item plays it
         private void RelatedList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
@@ -1680,12 +1720,7 @@ namespace YouTube.Views
                 var container = element as ListBoxItem;
                 if (container != null)
                 {
-                    var item = RelatedList.ItemContainerGenerator.ItemFromContainer(container) as VideoItem;
-                    if (item != null)
-                    {
-                        PlayItem(item);
-                        e.Handled = true;
-                    }
+                    PressItem(RelatedList, container, e);
                     return;
                 }
 
