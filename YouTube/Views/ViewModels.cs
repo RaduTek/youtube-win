@@ -15,6 +15,7 @@ namespace YouTube.Views
         public static readonly RoutedUICommand ToggleQueue = new RoutedUICommand("Add to / Remove from Queue", "ToggleQueue", typeof(VideoCommands));
         public static readonly RoutedUICommand Download = new RoutedUICommand("Download", "Download", typeof(VideoCommands));
         public static readonly RoutedUICommand OpenChannel = new RoutedUICommand("Open Channel", "OpenChannel", typeof(VideoCommands));
+        public static readonly RoutedUICommand OpenAlbum = new RoutedUICommand("Open Album", "OpenAlbum", typeof(VideoCommands)); // the parameter is a VideoItem
         public static readonly RoutedUICommand RemoveFromQueue = new RoutedUICommand("Remove from Queue", "RemoveFromQueue", typeof(VideoCommands));
         public static readonly RoutedUICommand LoadMore = new RoutedUICommand("Load More", "LoadMore", typeof(VideoCommands));
         public static readonly RoutedUICommand Retry = new RoutedUICommand("Retry", "Retry", typeof(VideoCommands));
@@ -91,6 +92,22 @@ namespace YouTube.Views
         public string SmallThumbnailUrl
         {
             get { return Entry.IsMusic ? Entry.GetThumbnailUrl(120, true) : null; }
+        }
+
+        // the album of a song (music mode): its name, and the feed of its tracks
+        public string AlbumTitle
+        {
+            get { var link = Entry.GetAlbumLink(); return link != null ? link.Title : ""; }
+        }
+
+        public string AlbumUrl
+        {
+            get { var link = Entry.GetAlbumLink(); return link != null ? link.Href : null; }
+        }
+
+        public bool HasAlbum
+        {
+            get { return Entry.GetAlbumLink() != null; }
         }
 
         public string AuthorText
@@ -532,7 +549,7 @@ namespace YouTube.Views
             var item = DownloadManager.Find(videoId);
 
             IsFavorite = LocalFeed.Favorites.Contains(videoId);
-            IsSubscribed = LocalFeed.Subscriptions.Contains(ChannelId);
+            IsSubscribed = LocalFeed.FollowedFor(Entry).Contains(ChannelId);
             IsDownloaded = DownloadManager.GetLocalPath(videoId) != null;
 
             if (IsDownloaded)

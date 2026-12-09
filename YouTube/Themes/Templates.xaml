@@ -54,14 +54,15 @@
 
     <!--
         Sizes of the browse thumbnails: 16:9, or square in the music mode (BrowseItemsPanel.MusicMode). Small: 120 wide (67 in the
-        music mode), in the List, Tiles and playlist layouts; Large: the width of the cell, in the Grid layout.
+        music mode: 60 x 60), in the List, Tiles and playlist layouts; Large: the width of the cell, in the Grid layout.
     -->
     <Style x:Key="BrowseThumbSmall" TargetType="FrameworkElement">
         <Setter Property="Width" Value="120" />
         <Setter Property="Height" Value="67" />
         <Style.Triggers>
             <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
-                <Setter Property="Width" Value="67" />
+                <Setter Property="Width" Value="60" />
+                <Setter Property="Height" Value="60" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -78,6 +79,11 @@
     <!-- the cell of a tile: as high as the thumbnail -->
     <Style x:Key="BrowseTileCell" TargetType="FrameworkElement">
         <Setter Property="Height" Value="67" />
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                <Setter Property="Height" Value="60" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!--
@@ -538,6 +544,131 @@
         </ContentControl>
     </DataTemplate>
 
+    <!-- Rows that span the page: as wide as the list items in the List layouts, the whole row of cells otherwise -->
+    <Style x:Key="BrowseRow" TargetType="FrameworkElement">
+        <Setter Property="MaxWidth" Value="500" />
+        <Style.Triggers>
+            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Tiles">
+                <Setter Property="MaxWidth" Value="Infinity" />
+            </Trigger>
+            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Grid">
+                <Setter Property="MaxWidth" Value="Infinity" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
+        Music mode, songs and videos in the browse lists. Rows (List, Tiles and the numbered lists): a 60 x 60 picture
+        that plays on a click, the title and "Artist - Album" on two lines centered vertically, the duration and the
+        add to queue button at the right. The Grid layout keeps the large cells, with the same line under the title.
+    -->
+
+    <!-- "Artist - Album", each a link (the album is left out for what has none) -->
+    <DataTemplate x:Key="MusicArtistAlbumLine" DataType="{x:Type v:VideoItem}">
+        <Grid ClipToBounds="True" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource LinkButton}" Content="{Binding Author}" MaxWidth="170" ToolTip="View more from this artist"
+                    Command="{x:Static v:VideoCommands.OpenChannel}" CommandParameter="{Binding}" />
+            <TextBlock Grid.Column="1" Text=" - " Visibility="{Binding HasAlbum, Converter={StaticResource BoolToVisibility}}" />
+            <Button Grid.Column="2" Style="{StaticResource LinkButton}" Content="{Binding AlbumTitle}" ToolTip="{Binding AlbumTitle}"
+                    HorizontalAlignment="Left" Visibility="{Binding HasAlbum, Converter={StaticResource BoolToVisibility}}"
+                    Command="{x:Static v:VideoCommands.OpenAlbum}" CommandParameter="{Binding}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="MusicRowVideoTemplate" DataType="{x:Type v:VideoItem}">
+        <Grid Style="{StaticResource BrowseRow}" Height="60" Margin="0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="60" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- the position, on the numbered lists (charts, albums) -->
+            <TextBlock Text="{Binding Number}" Width="32" TextAlignment="Center" FontSize="14" FontWeight="Bold"
+                       Foreground="#888888" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Playlist">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- a button: plays on the first click (a touch tap included) -->
+            <Button x:Name="Thumb" Grid.Column="1" Style="{StaticResource ThumbLinkButton}" ToolTip="Play"
+                    Command="{x:Static v:VideoCommands.Play}" CommandParameter="{Binding}">
+                <Grid Width="60" Height="60" Background="Black" ClipToBounds="True">
+                    <c:Thumbnail Style="{StaticResource SquareVideoThumbnail}" Url="{Binding SmallThumbnailUrl}" VideoId="{Binding VideoId}" DecodeWidth="120" />
+                    <Grid x:Name="Overlay" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />
+                        <Image Source="{t:Icon ThumbPlay}" Style="{StaticResource IconImage}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+            </Button>
+
+            <StackPanel Grid.Column="2" Margin="10,0" VerticalAlignment="Center">
+                <Button Style="{StaticResource TitleLinkButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        FontSize="13" HorizontalAlignment="Left" Command="{x:Static v:VideoCommands.Play}" CommandParameter="{Binding}" />
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource MusicArtistAlbumLine}" Margin="0,3,0,0" />
+            </StackPanel>
+
+            <TextBlock Grid.Column="3" Text="{Binding DurationText}" Margin="0,0,6,0" VerticalAlignment="Center"
+                       Foreground="{StaticResource TextSecondaryBrush}" />
+
+            <Button Grid.Column="4" Style="{StaticResource RowIconButton}" Content="{StaticResource AddToQueueIcon}" ToolTip="Add to queue"
+                    Command="{x:Static v:VideoCommands.ToggleQueue}" CommandParameter="{Binding}"
+                    Visibility="{Binding IsQueued, Converter={StaticResource InverseBoolToVisibility}}" />
+            <Button Grid.Column="4" Style="{StaticResource RowIconButton}" Content="{StaticResource InQueueIcon}" ToolTip="Remove from queue"
+                    Command="{x:Static v:VideoCommands.ToggleQueue}" CommandParameter="{Binding}"
+                    Visibility="{Binding IsQueued, Converter={StaticResource BoolToVisibility}}" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Thumb" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="MusicGridVideoTemplate" DataType="{x:Type v:VideoItem}">
+        <StackPanel Margin="0,5,0,10" TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+            <Button x:Name="Thumb" Style="{StaticResource ThumbLinkButton}" ToolTip="Play"
+                    Command="{x:Static v:VideoCommands.Play}" CommandParameter="{Binding}">
+                <Grid Style="{StaticResource BrowseThumbLarge}" Background="Black" ClipToBounds="True">
+                    <c:Thumbnail Style="{StaticResource VideoThumbnailImage}" Url="{Binding ThumbnailUrl}" VideoId="{Binding VideoId}" HighQuality="True" DecodeWidth="320" />
+                    <Border Style="{StaticResource DurationBadge}">
+                        <TextBlock Text="{Binding DurationText}" Style="{StaticResource DurationText}" />
+                    </Border>
+                    <Grid x:Name="Overlay" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Rectangle Fill="{StaticResource ThumbnailShadeBrush}" />
+                        <Image Source="{t:Icon ThumbPlay}" Style="{StaticResource IconImage}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+            </Button>
+
+            <StackPanel Height="51" Margin="0,5,0,0">
+                <Button Style="{StaticResource WrappingTitleButton}" Content="{Binding Title}" ToolTip="{Binding Title}"
+                        Margin="0,0,0,3" Command="{x:Static v:VideoCommands.Play}" CommandParameter="{Binding}" />
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource MusicArtistAlbumLine}" />
+            </StackPanel>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Thumb" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Overlay" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <!-- Picks the video template of the layout the list is in -->
     <DataTemplate x:Key="BrowseVideoTemplate" DataType="{x:Type v:VideoItem}">
         <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
@@ -554,6 +685,17 @@
                         <Trigger Property="v:BrowseItemsPanel.Layout" Value="Playlist">
                             <Setter Property="ContentTemplate" Value="{StaticResource BrowsePlaylistVideoTemplate}" />
                         </Trigger>
+                        <!-- music mode: rows with a 60 x 60 picture, the large cells in the Grid layout -->
+                        <Trigger Property="v:BrowseItemsPanel.MusicMode" Value="True">
+                            <Setter Property="ContentTemplate" Value="{StaticResource MusicRowVideoTemplate}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="v:BrowseItemsPanel.MusicMode" Value="True" />
+                                <Condition Property="v:BrowseItemsPanel.Layout" Value="Grid" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="ContentTemplate" Value="{StaticResource MusicGridVideoTemplate}" />
+                        </MultiTrigger>
                     </Style.Triggers>
                 </Style>
             </ContentControl.Style>
@@ -854,19 +996,6 @@
             <TextBlock Text="{Binding BoldText}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
         </StackPanel>
     </DataTemplate>
-
-    <!-- Rows that span the page: as wide as the list items in the List layouts, the whole row of cells otherwise -->
-    <Style x:Key="BrowseRow" TargetType="FrameworkElement">
-        <Setter Property="MaxWidth" Value="500" />
-        <Style.Triggers>
-            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Tiles">
-                <Setter Property="MaxWidth" Value="Infinity" />
-            </Trigger>
-            <Trigger Property="v:BrowseItemsPanel.Layout" Value="Grid">
-                <Setter Property="MaxWidth" Value="Infinity" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
 
     <DataTemplate x:Key="BrowseSectionTemplate" DataType="{x:Type v:BrowseSection}">
         <Border Style="{StaticResource BrowseRow}" BorderBrush="{StaticResource SectionBorderBrush}" BorderThickness="0,0,0,1"

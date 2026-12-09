@@ -128,6 +128,10 @@ namespace YouTube
             if (item == null)
             {
                 item = new DownloadItem { Entry = entry.Clone() };
+
+                // stored in the mode it was started in, whatever mode is shown when it's finished
+                if (string.IsNullOrEmpty(item.Entry.Mode))
+                    item.Entry.Mode = EntryMode.Get(item.Entry.IsMusic || MainWindow.Instance.IsMusicMode);
                 Items.Add(item);
             }
             else if (item.Status == DownloadStatus.Downloading || (item.Status == DownloadStatus.Waiting && !first))

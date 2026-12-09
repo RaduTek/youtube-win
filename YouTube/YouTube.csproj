@@ -28,9 +28,9 @@
     <UpdateUrl>http://pub.radutek.uk/ClickOnce/</UpdateUrl>
     <ProductName>YouTube</ProductName>
     <PublisherName>YouTube for Windows</PublisherName>
-    <MinimumRequiredVersion>2.2.0.0</MinimumRequiredVersion>
+    <MinimumRequiredVersion>3.1.0.0</MinimumRequiredVersion>
     <OpenBrowserOnPublish>false</OpenBrowserOnPublish>
-    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationRevision>1</ApplicationRevision>
     <ApplicationVersion>3.1.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <PublishWizardCompleted>true</PublishWizardCompleted>

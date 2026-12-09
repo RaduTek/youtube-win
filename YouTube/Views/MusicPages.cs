@@ -19,6 +19,7 @@ namespace YouTube.Views
             public string Title;
             public string Url;
             public BrowseLayout? Layout; // a layout of its own, null for the user's choice
+            public ListKind Kind = ListKind.Mixed;
             public ResultsView List;
         }
 
@@ -57,7 +58,12 @@ namespace YouTube.Views
 
         protected void AddTab(string title, string url, BrowseLayout? layout)
         {
-            tabs.Add(new Tab { Title = title, Url = url, Layout = layout });
+            AddTab(title, url, layout, ListKind.Mixed);
+        }
+
+        protected void AddTab(string title, string url, BrowseLayout? layout, ListKind kind)
+        {
+            tabs.Add(new Tab { Title = title, Url = url, Layout = layout, Kind = kind });
         }
 
         /// <summary>
@@ -69,7 +75,9 @@ namespace YouTube.Views
 
             if (tabsOnRight)
             {
+                // (the last child of the bar fills it, so the dock side alone doesn't move the tabs)
                 DockPanel.SetDock(buttons, Dock.Right);
+                buttons.HorizontalAlignment = HorizontalAlignment.Right;
                 buttons.Margin = new Thickness(12, 0, 0, 0);
             }
 
@@ -116,7 +124,7 @@ namespace YouTube.Views
 
             // the first time only: a tab that was loaded stays as it is
             var current = tabs[index];
-            current.List.Start(() => current.List.LoadFeed(current.Url, null, ListKind.Mixed, null));
+            current.List.Start(() => current.List.LoadFeed(current.Url, null, current.Kind, null));
         }
     }
 
@@ -136,6 +144,9 @@ namespace YouTube.Views
             AddTab("Artists", GDataClient.MusicSearchUrl("artists", query), null);
             AddTab("Albums", GDataClient.MusicSearchUrl("albums", query), null);
             AddTab("Playlists", GDataClient.MusicSearchUrl("playlists", query), null);
+
+            // the channels of the video API (the playlists of a channel can be saved as music playlists)
+            AddTab("Channels", GDataClient.SearchUrl(query, new SearchFilters { Type = SearchType.Channels }), null, ListKind.Channels);
             StartTabs(false);
         }
 
@@ -161,10 +172,31 @@ namespace YouTube.Views
         private readonly TextBlock subscribersText = new TextBlock { Margin = new Thickness(0, 1, 0, 0) };
         private readonly Thumbnail avatar = new Thumbnail { DecodeWidth = 96 };
         private readonly RequestCounter profileRequests = new RequestCounter();
+        private readonly ActionButton followButton = new ActionButton
+        {
+            Text = "Subscribe",
+            CheckedText = "Subscribed",
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0),
+            ToolTip = "Show this artist in the guide"
+        };
 
         public ArtistPage(string artistId, string title)
         {
             this.artistId = artistId;
+
+            followButton.Icon = Themes.Icons.Get("ButtonSubscribe");
+            followButton.HoverIcon = Themes.Icons.Get("ButtonSubscribe_Hover");
+            followButton.CheckedIcon = Themes.Icons.Get("ButtonSubscribe_Selected");
+            followButton.Click += Follow_Click;
+
+            // listened to while shown only (see ResultsView)
+            Loaded += delegate
+            {
+                LocalFeed.Artists.Changed += Artists_Changed;
+                UpdateFollow();
+            };
+            Unloaded += delegate { LocalFeed.Artists.Changed -= Artists_Changed; };
 
             nameText.Text = string.IsNullOrEmpty(title) ? artistId : title;
             subscribersText.Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("TextSecondaryBrush");
@@ -187,7 +219,9 @@ namespace YouTube.Views
 
             var header = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(avatarBox, Dock.Left);
+            DockPanel.SetDock(followButton, Dock.Right);
             header.Children.Add(avatarBox);
+            header.Children.Add(followButton);
             header.Children.Add(text);
             SetBarHeader(header);
 
@@ -207,6 +241,35 @@ namespace YouTube.Views
             get { return "artist:" + artistId; }
         }
 
+        public override string GuideKey
+        {
+            get { return artistId; }
+        }
+
+        private void Artists_Changed(object sender, EventArgs e)
+        {
+            UpdateFollow();
+        }
+
+        private void UpdateFollow()
+        {
+            followButton.IsChecked = LocalFeed.Artists.Contains(artistId);
+        }
+
+        // adds the artist to the Artists list of the guide, or removes it
+        private void Follow_Click(object sender, RoutedEventArgs e)
+        {
+            if (LocalFeed.Artists.Remove(artistId)) return;
+
+            LocalFeed.Artists.Add(new Entry
+            {
+                Id = artistId,
+                Title = nameText.Text,
+                Author = new Author { DisplayName = nameText.Text, UserId = artistId },
+                Media = new MediaGroup { VideoId = new YouTubeVideoId { Id = artistId } }
+            });
+        }
+
         // the name, picture and number of subscribers, loaded once for the page
         private void LoadProfile()
         {
@@ -220,7 +283,19 @@ namespace YouTube.Views
                 {
                     if (!profileRequests.IsCurrent(requestId)) return;
 
-                    if (!string.IsNullOrEmpty(profile.Title)) nameText.Text = profile.Title;
+                    if (!string.IsNullOrEmpty(profile.Title))
+                    {
+                        nameText.Text = profile.Title;
+
+                        // a followed artist stored with another name gets the current one
+                        LocalFeed.Artists.Update(artistId, artist =>
+                        {
+                            if (artist.Title == profile.Title) return false;
+
+                            artist.Title = profile.Title;
+                            return true;
+                        });
+                    }
 
                     var statistics = profile.Statistics;
                     if (statistics != null && statistics.SubscriberCount > 0)
@@ -244,13 +319,16 @@ namespace YouTube.Views
     public class MusicListPage : BrowsePage
     {
         private readonly string feedUrl;
-        private readonly string title;
+        private string title;
         private readonly ResultsView list = new ResultsView();
+        private readonly ActionButton saveButton;
+        private readonly LocalFeed store;
 
-        public MusicListPage(string feedUrl, string title)
+        public MusicListPage(string feedUrl, string title, bool album)
         {
             this.feedUrl = feedUrl;
             this.title = title;
+            store = album ? LocalFeed.Albums : LocalFeed.MusicPlaylists; // saved in the list of its own kind
 
             var playAll = new ActionButton
             {
@@ -259,7 +337,31 @@ namespace YouTube.Views
                 HoverIcon = Themes.Icons.Get("ButtonPlay_Hover")
             };
             playAll.Click += PlayAll_Click;
-            list.Actions = playAll;
+
+            saveButton = new ActionButton
+            {
+                Text = "Save",
+                CheckedText = "Saved",
+                Margin = new Thickness(6, 0, 0, 0),
+                ToolTip = "Show this in the guide",
+                Icon = Themes.Icons.Get("ButtonAdd"),
+                HoverIcon = Themes.Icons.Get("ButtonAdd_Hover"),
+                CheckedIcon = Themes.Icons.Get("ButtonAdd_Selected")
+            };
+            saveButton.Click += Save_Click;
+
+            var actions = new StackPanel { Orientation = Orientation.Horizontal };
+            actions.Children.Add(playAll);
+            actions.Children.Add(saveButton);
+            list.Actions = actions;
+
+            // listened to while shown only (see ResultsView)
+            Loaded += delegate
+            {
+                store.Changed += Store_Changed;
+                UpdateSave();
+            };
+            Unloaded += delegate { store.Changed -= Store_Changed; };
 
             list.SetFixedLayout(BrowseLayout.Playlist);
             Content = list;
@@ -271,6 +373,35 @@ namespace YouTube.Views
             get { return "music-list:" + feedUrl; }
         }
 
+        public override string GuideKey
+        {
+            get { return feedUrl; }
+        }
+
+        private void Store_Changed(object sender, EventArgs e)
+        {
+            UpdateSave();
+        }
+
+        private void UpdateSave()
+        {
+            saveButton.IsChecked = store.Contains(feedUrl);
+        }
+
+        // adds the album or playlist to its list of the guide (Albums, Music Playlists), or removes it; it is kept by the address of its feed
+        private void Save_Click(object sender, RoutedEventArgs e)
+        {
+            if (store.Remove(feedUrl)) return;
+
+            store.Add(new Entry
+            {
+                Id = feedUrl,
+                Title = string.IsNullOrEmpty(title) ? feedUrl : title,
+                FeedLinks = new List<FeedLink> { new FeedLink { Href = feedUrl } },
+                Media = new MediaGroup { VideoId = new YouTubeVideoId { Id = feedUrl } }
+            });
+        }
+
         private void Load()
         {
             list.LoadFeed(feedUrl, new BrowseHeader { BoldText = title }, ListKind.NumberedVideos, ShowInfo);
@@ -279,7 +410,11 @@ namespace YouTube.Views
         // "Daft Punk • Album • 1997 • 3 hours, 2 minutes", once the feed is loaded
         private void ShowInfo(Feed feed)
         {
-            if (!string.IsNullOrEmpty(feed.Title)) list.HeaderBold = feed.Title;
+            if (!string.IsNullOrEmpty(feed.Title))
+            {
+                list.HeaderBold = feed.Title;
+                title = feed.Title;
+            }
 
             var parts = new List<string>();
             if (feed.Author != null && !string.IsNullOrEmpty(feed.Author.Title)) parts.Add(feed.Author.Title);

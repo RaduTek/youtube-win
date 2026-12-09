@@ -443,6 +443,42 @@
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonDarkPressedBrush}" />
                         </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.35" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A small icon button at the end of a music row (add to queue); Content is the icon geometry -->
+    <Style x:Key="RowIconButton" TargetType="Button">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="#888888" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                            CornerRadius="3" SnapsToDevicePixels="True">
+                        <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                              Fill="{TemplateBinding Foreground}" Width="14" Height="14"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonLightHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource HeaderButtonLightHoverBorderBrush}" />
+                            <Setter Property="Foreground" Value="#333333" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HeaderButtonLightPressedBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource HeaderButtonLightPressedBorderBrush}" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -794,6 +830,11 @@
     <Geometry x:Key="QueueAutoPlayIcon">F1 M1,1 L10,7 L1,13 Z M11,1 h2 v12 h-2 Z</Geometry>
     <!-- Player bar, music mode: show the video instead of the album art -->
     <Geometry x:Key="VideoViewIcon">F1 M0,2 h10 v10 h-10 Z M11,5.5 l3,-2.5 v8 l-3,-2.5 Z</Geometry>
+    <!-- Player bar favorite and download, and the add to queue button of music rows (14 x 14) -->
+    <Geometry x:Key="FavoriteIcon">F1 M7,1 L8.7,5.4 L13.3,5.6 L9.7,8.5 L10.9,13 L7,10.4 L3.1,13 L4.3,8.5 L0.7,5.6 L5.3,5.4 Z</Geometry>
+    <Geometry x:Key="DownloadIcon">F1 M5,1 h4 v5 h3 l-5,5.5 l-5,-5.5 h3 Z M1,12 h12 v2 h-12 Z</Geometry>
+    <Geometry x:Key="AddToQueueIcon">F1 M6,2 h2 v4 h4 v2 h-4 v4 h-2 v-4 h-4 v-2 h4 Z</Geometry>
+    <Geometry x:Key="InQueueIcon">F1 M1.5,7.5 l1.5,-1.5 l2.5,2.5 l5.5,-5.5 l1.5,1.5 l-7,7 Z</Geometry>
     <Geometry x:Key="QueueRepeatIcon">F1 M1,3 h8 v-2 l4,3 l-4,3 v-2 h-8 Z M13,9 h-8 v-2 l-4,3 l4,3 v-2 h8 Z</Geometry>
     <Geometry x:Key="QueueShuffleIcon">F1 M1,2 L4,2 L10,9 L11,9 L11,7 L14,10.5 L11,14 L11,12 L8,12 L2,5 L1,5 Z M1,12 L1,9 L2,9 L8,2 L11,2 L11,0 L14,3.5 L11,7 L11,5 L10,5 L4,12 Z</Geometry>
 

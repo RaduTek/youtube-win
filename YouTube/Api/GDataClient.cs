@@ -188,7 +188,28 @@ namespace YouTube.Api
         /// </summary>
         public static string MusicStandardFeedUrl(string feedName)
         {
-            return BuildUrl("feeds/api/music/standardfeeds/" + feedName);
+            return MusicStandardFeedUrl(feedName, null);
+        }
+
+        /// <summary>
+        /// A chart of a region (a two letter country code, like the standard feeds of the YouTube API: standardfeeds/US/...);
+        /// the server's default region for an empty code
+        /// </summary>
+        public static string MusicStandardFeedUrl(string feedName, string region)
+        {
+            var path = "feeds/api/music/standardfeeds/";
+            if (!string.IsNullOrEmpty(region)) path += Uri.EscapeDataString(region) + "/";
+
+            return BuildUrl(path + feedName);
+        }
+
+        /// <summary>
+        /// The tracks of a playlist, from the music API: songs with their artists and albums, not videos with the
+        /// channel that uploaded them ("Artist - Topic")
+        /// </summary>
+        public static string MusicPlaylistUrl(string playlistId)
+        {
+            return BuildUrl("feeds/api/music/playlists/" + Uri.EscapeDataString(playlistId));
         }
 
         public static string MusicArtistUrl(string artistId)

@@ -102,6 +102,24 @@ namespace YouTube.Data
         }
 
         /// <summary>
+        /// The album of a song: the link whose relation names an album (its title and the feed of its tracks); null if
+        /// the entry has none
+        /// </summary>
+        public Link GetAlbumLink()
+        {
+            if (Links == null) return null;
+
+            foreach (var link in Links)
+            {
+                if (link.Relationship != null && link.Relationship.IndexOf("album", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    !string.IsNullOrEmpty(link.Href) && !string.IsNullOrEmpty(link.Title))
+                    return link;
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Link of a feed of the entry (an album's tracks, a playlist's videos), null if it has none
         /// </summary>
         public string GetContentFeedUrl()
@@ -188,6 +206,19 @@ namespace YouTube.Data
         [XmlIgnore]
         public bool AddedSpecified { get; set; }
 
+        // The mode the entry was stored in (EntryMode.Videos or EntryMode.Music), in the local feeds; none: a video
+        [XmlElement("mode", Namespace = Xmlns.Local)]
+        public string Mode { get; set; }
+
+        /// <summary>
+        /// True for an entry stored in the music mode (an entry without a tag comes from the video mode)
+        /// </summary>
+        [XmlIgnore]
+        public bool IsMusicModeEntry
+        {
+            get { return Mode == EntryMode.Music; }
+        }
+
         // Local file path, used by the downloads feed
         [XmlElement("localPath", Namespace = Xmlns.Local)]
         public string LocalPath { get; set; }
@@ -210,6 +241,20 @@ namespace YouTube.Data
         public Entry Clone()
         {
             return (Entry)MemberwiseClone();
+        }
+    }
+
+    /// <summary>
+    /// The tags of the mode an entry of a local feed was stored in
+    /// </summary>
+    public static class EntryMode
+    {
+        public const string Videos = "videos";
+        public const string Music = "music";
+
+        public static string Get(bool music)
+        {
+            return music ? Music : Videos;
         }
     }
 

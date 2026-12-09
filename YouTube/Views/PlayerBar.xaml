@@ -32,6 +32,12 @@
                     </StackPanel>
                 </DockPanel>
 
+                <!-- add to or remove from Favorites: beside the transport controls (the 32 px button and a 6 px gap
+                     hang out of the cell), which stay centered in the bar -->
+                <c:SegmentToggleButton x:Name="FavoriteButton" Grid.Column="1" Style="{StaticResource PlayerBarToggle}"
+                                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-38,0,0,0"
+                                       Content="{StaticResource FavoriteIcon}" ToolTip="Add to Favorites" />
+
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <c:IconButton x:Name="PrevButton" Style="{StaticResource HeaderButtonDark}" Width="36" Height="32"
                                   Icon="{t:Icon PlayerPrev}" ToolTip="Previous" />
@@ -53,6 +59,8 @@
                     <c:SegmentToggleButton x:Name="VideoViewButton" Style="{StaticResource PlayerBarToggle}" Margin="0,0,10,0"
                                            Content="{StaticResource VideoViewIcon}" ToolTip="Show the video"
                                            Visibility="Collapsed" />
+                    <c:SegmentToggleButton x:Name="DownloadButton" Style="{StaticResource PlayerBarToggle}" Margin="0,0,0,0"
+                                           Content="{StaticResource DownloadIcon}" ToolTip="Download" />
                     <c:SegmentToggleButton x:Name="RepeatButton" Style="{StaticResource PlayerBarToggle}" Margin="6,0,0,0"
                                            Content="{StaticResource QueueRepeatIcon}"
                                            ToolTip="Start again when the end of the queue is reached" />

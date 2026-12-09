@@ -34,6 +34,9 @@ namespace YouTube
             Guide.FeedClicked += SelectFeed;
             Guide.PlaylistClicked += OpenPlaylist;
             Guide.ChannelClicked += OpenChannel;
+            Guide.MusicPlaylistClicked += (url, title) => OpenMusicList(url, title, false);
+            Guide.AlbumClicked += (url, title) => OpenMusicList(url, title, true);
+            Guide.ArtistClicked += OpenArtist;
             Watch.HistoryChanged += delegate { UpdateBackButton(); };
             Watch.HasVideoChanged += delegate { UpdateSwitchButton(); };
 
@@ -98,7 +101,12 @@ namespace YouTube
 
             if (MusicModeChanged != null) MusicModeChanged(this, EventArgs.Empty);
 
-            // the mode starts with its own home; on Watch the view stays as it is, the page is ready for Browse
+            // A standard feed is the feed of a mode: the other mode starts with its own home. Any other page (a channel,
+            // a playlist, an album, the history...) stays where it is. On Watch the view stays as it is, the page is
+            // ready for Browse.
+            var page = BrowseFrame.Content as Views.BrowsePage;
+            if (page != null && !page.IsStandardFeed) return;
+
             if (IsWatchVisible)
                 BrowseFrame.Navigate(new Views.FeedPage(HomeFeed));
             else
@@ -242,11 +250,11 @@ namespace YouTube
         /// <summary>
         /// An album or a playlist of the music API, from the address of its feed
         /// </summary>
-        public void OpenMusicList(string feedUrl, string title)
+        public void OpenMusicList(string feedUrl, string title, bool album)
         {
             if (string.IsNullOrEmpty(feedUrl)) return;
 
-            Navigate(new Views.MusicListPage(feedUrl, title));
+            Navigate(new Views.MusicListPage(feedUrl, title, album));
         }
 
         public void OpenPlaylist(string playlistId, string title)

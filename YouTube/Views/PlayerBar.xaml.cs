@@ -30,6 +30,28 @@ namespace YouTube.Views
         public SegmentToggleButton Shuffle { get { return ShuffleButton; } }
         public SeekBar Seek { get { return SeekBar; } }
         public SegmentToggleButton VideoView { get { return VideoViewButton; } }
+        public SegmentToggleButton Favorite { get { return FavoriteButton; } }
+        public SegmentToggleButton Download { get { return DownloadButton; } }
+
+        /// <summary>
+        /// The state of the favorite and download buttons, from the video playing
+        /// </summary>
+        public void SetActions(bool favorite, bool downloaded, string downloadToolTip)
+        {
+            FavoriteButton.IsChecked = favorite;
+            FavoriteButton.ToolTip = favorite ? "Remove from Favorites" : "Add to Favorites";
+            DownloadButton.IsChecked = downloaded;
+            DownloadButton.ToolTip = downloadToolTip;
+        }
+
+        /// <summary>
+        /// A song has no video: the switch to the video is off
+        /// </summary>
+        public void SetVideoViewEnabled(bool enabled)
+        {
+            VideoViewButton.IsEnabled = enabled;
+            VideoViewButton.ToolTip = enabled ? "Show the video" : "This is audio only";
+        }
 
         /// <summary>
         /// Music mode: square art; the video / art switch is shown with Watch

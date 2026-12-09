@@ -60,6 +60,22 @@
                     <TextBlock Text="Subscriptions" Style="{StaticResource GuideHeader}" />
                     <StackPanel x:Name="SubscriptionsList" />
                 </StackPanel>
+
+                <!-- the music mode's own lists (not the ones above filtered) -->
+                <StackPanel x:Name="MusicPlaylistsSection" Visibility="Collapsed">
+                    <TextBlock Text="Music Playlists" Style="{StaticResource GuideHeader}" />
+                    <StackPanel x:Name="MusicPlaylistsList" />
+                </StackPanel>
+
+                <StackPanel x:Name="AlbumsSection" Visibility="Collapsed">
+                    <TextBlock Text="Albums" Style="{StaticResource GuideHeader}" />
+                    <StackPanel x:Name="AlbumsList" />
+                </StackPanel>
+
+                <StackPanel x:Name="ArtistsSection" Visibility="Collapsed">
+                    <TextBlock Text="Artists" Style="{StaticResource GuideHeader}" />
+                    <StackPanel x:Name="ArtistsList" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Border>

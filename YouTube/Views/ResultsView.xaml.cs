@@ -336,19 +336,27 @@ namespace YouTube.Views
 
             SetHeader(new BrowseHeader { Text = store.Feed.Title });
 
+            // only what was stored in the mode shown
+            var music = MainWindow.Instance.IsMusicMode;
+
             // unfinished downloads are listed above the downloaded videos
-            if (store == LocalFeed.Downloads && DownloadManager.Items.Count > 0)
+            if (store == LocalFeed.Downloads)
             {
-                items.Add(new BrowseSection { Title = "In Progress" });
+                var unfinished = DownloadManager.Items.FindAll(d => d.Entry.IsMusicModeEntry == music);
 
-                foreach (var item in DownloadManager.Items)
-                    items.Add(new DownloadItemView(item));
+                if (unfinished.Count > 0)
+                {
+                    items.Add(new BrowseSection { Title = "In Progress" });
 
-                items.Add(new BrowseSection { Title = "Downloaded" });
+                    foreach (var item in unfinished)
+                        items.Add(new DownloadItemView(item));
+
+                    items.Add(new BrowseSection { Title = "Downloaded" });
+                }
             }
 
             // snapshot, so changes to the store (e.g. history updated by watching) don't change the list
-            ShowFeed(new List<Entry>(store.Feed.Entries), null);
+            ShowFeed(store.GetEntries(music), null);
         }
 
         // the text above the results ("Search results for ..."), empty for null

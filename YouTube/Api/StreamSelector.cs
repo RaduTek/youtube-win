@@ -169,6 +169,20 @@ namespace YouTube.Api
             return streams;
         }
 
+        /// <summary>
+        /// True if the entry has no video to play, only audio (a song). A partial entry from a feed lists no streams
+        /// yet: its kind says.
+        /// </summary>
+        public static bool IsAudioOnly(Entry entry)
+        {
+            if (entry == null) return false;
+
+            var streams = GetStreams(entry, Settings.Default.VideoQuality);
+            if (streams.Count == 0) return entry.VideoType == "song";
+
+            return streams.TrueForAll(s => s.Format == AudioHighFormat || s.Format == AudioLowFormat);
+        }
+
         public const int AudioHighFormat = 140;
         public const int AudioLowFormat = 139;
 

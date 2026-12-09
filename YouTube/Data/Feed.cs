@@ -63,5 +63,8 @@ namespace YouTube.Data
 
         [XmlAttribute("href")]
         public string Href { get; set; }
+
+        [XmlAttribute("title")]
+        public string Title { get; set; }
     }
 }

@@ -76,6 +76,7 @@ namespace YouTube.Views
             DownloadManager.Changed += DownloadManager_Changed;
             LocalFeed.Favorites.Changed += delegate { RefreshDetails(); };
             LocalFeed.Subscriptions.Changed += delegate { RefreshDetails(); };
+            LocalFeed.Artists.Changed += delegate { RefreshDetails(); };
 
             CommandBindings.Add(new CommandBinding(VideoCommands.Play, Play_Executed));
             CommandBindings.Add(new CommandBinding(VideoCommands.ToggleQueue, (s, e) => ToggleQueued(((VideoItem)e.Parameter).Entry)));
@@ -186,6 +187,8 @@ namespace YouTube.Views
             playerBar.Seek.SeekFinished += SeekBar_SeekFinished;
             playerBar.VideoClicked += delegate { MainWindow.Instance.ShowWatch(); };
             playerBar.VideoView.Click += delegate { SetVideoView(playerBar.VideoView.IsChecked == true); };
+            playerBar.Favorite.Click += delegate { FavoriteButton_Click(null, null); UpdatePlayerBarActions(); };
+            playerBar.Download.Click += delegate { DownloadButton_Click(null, null); UpdatePlayerBarActions(); };
 
             UpdateQueueModeButtons();
             UpdatePlayerBar();
@@ -206,8 +209,24 @@ namespace YouTube.Views
 
             // (its seek bar is kept up to date with the player's, shown or not)
             playerBar.SetMusicMode(MusicMode, onWatch);
-            playerBar.VideoView.IsChecked = showVideoView;
+            playerBar.VideoView.IsChecked = showVideoView && !IsAudioOnly;
+            playerBar.SetVideoViewEnabled(!IsAudioOnly);
+            UpdatePlayerBarActions();
             playerBar.SetVideo(video.VideoId, video.Entry.IsMusic ? video.Entry.GetThumbnailUrl(120, true) : null, video.Title, video.Author);
+        }
+
+        // favorite and download state of the video playing
+        private void UpdatePlayerBarActions()
+        {
+            if (playerBar == null || video == null) return;
+
+            playerBar.SetActions(video.IsFavorite, video.IsDownloaded, video.IsDownloaded ? "Show the downloaded file" : video.DownloadToolTip);
+        }
+
+        // a song: there's no video to show
+        private bool IsAudioOnly
+        {
+            get { return video != null && StreamSelector.IsAudioOnly(video.Entry); }
         }
 
         #endregion
@@ -494,6 +513,7 @@ namespace YouTube.Views
 
             pendingVideo = null;
             video = new VideoDetails(entry, complete);
+            video.PropertyChanged += delegate { UpdatePlayerBarActions(); };
             DetailsPanel.DataContext = video;
             DetailsPanel.Visibility = Visibility.Visible;
 
@@ -588,13 +608,18 @@ namespace YouTube.Views
 
                     var wasOpened = streamsOpened;
                     video = new VideoDetails(full, true);
+                    video.PropertyChanged += delegate { UpdatePlayerBarActions(); };
                     DetailsPanel.DataContext = video;
                     MainWindow.Instance.UpdateTitle();
                     UpdatePlayerBar();
 
                     // replace the partial history entry with the full metadata
-                    if (LocalFeed.History.Contains(videoId))
+                    var stored = LocalFeed.History.Find(videoId);
+                    if (stored != null)
+                    {
+                        full.Mode = stored.Mode ?? EntryMode.Videos; // no tag: from the video mode
                         LocalFeed.History.Add(full);
+                    }
 
                     UpdateSubscriptionName(full);
 
@@ -1079,7 +1104,7 @@ namespace YouTube.Views
         // the album art is shown in place of the video
         private bool ArtShown
         {
-            get { return MusicMode && !showVideoView; }
+            get { return MusicMode && (!showVideoView || IsAudioOnly); }
         }
 
         /// <summary>
@@ -1253,10 +1278,11 @@ namespace YouTube.Views
             if (video == null || video.Entry.Author == null) return;
 
             var channelId = video.ChannelId;
+            var followed = LocalFeed.FollowedFor(video.Entry); // the artists of a song, else the subscriptions
 
-            if (!LocalFeed.Subscriptions.Remove(channelId))
+            if (!followed.Remove(channelId))
             {
-                LocalFeed.Subscriptions.Add(new Entry
+                followed.Add(new Entry
                 {
                     Id = channelId,
                     Title = video.Entry.Author.Title,
@@ -1274,7 +1300,7 @@ namespace YouTube.Views
         {
             if (video.Author == null || string.IsNullOrEmpty(video.Author.DisplayName)) return;
 
-            LocalFeed.Subscriptions.Update(VideoDetails.GetChannelId(video), channel =>
+            LocalFeed.FollowedFor(video).Update(VideoDetails.GetChannelId(video), channel =>
             {
                 if (channel.Title == video.Author.DisplayName) return false;
 

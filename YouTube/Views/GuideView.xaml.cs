@@ -23,7 +23,12 @@ namespace YouTube.Views
 
             LocalFeed.Subscriptions.Changed += delegate { RenderSubscriptions(); };
             LocalFeed.Playlists.Changed += delegate { RenderPlaylists(); };
+            LocalFeed.MusicPlaylists.Changed += delegate { RenderMusicPlaylists(); };
+            LocalFeed.Albums.Changed += delegate { RenderAlbums(); };
+            LocalFeed.Artists.Changed += delegate { RenderArtists(); };
         }
+
+        private bool music;
 
         /// <summary>
         /// A feed was clicked (by its name: standard feeds, and internal_* for the local feeds)
@@ -34,6 +39,12 @@ namespace YouTube.Views
 
         public event Action<string, string> ChannelClicked; // id, title
 
+        public event Action<string, string> MusicPlaylistClicked; // address of the feed, title
+
+        public event Action<string, string> AlbumClicked; // address of the feed, title
+
+        public event Action<string, string> ArtistClicked; // id, title
+
         /// <summary>
         /// Lists the saved playlists and subscriptions
         /// </summary>
@@ -41,6 +52,9 @@ namespace YouTube.Views
         {
             RenderPlaylists();
             RenderSubscriptions();
+            RenderMusicPlaylists();
+            RenderAlbums();
+            RenderArtists();
         }
 
         /// <summary>
@@ -48,9 +62,17 @@ namespace YouTube.Views
         /// </summary>
         public void SetMusicMode(bool value)
         {
+            music = value;
             VideoSections.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
             MusicSections.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
             LibraryHeader.Text = value ? "My Music" : "My YouTube";
+
+            // each mode lists its own playlists and channels
+            RenderPlaylists();
+            RenderSubscriptions();
+            RenderMusicPlaylists();
+            RenderAlbums();
+            RenderArtists();
 
             SetSelection(selection);
         }
@@ -140,6 +162,18 @@ namespace YouTube.Views
             {
                 if (ChannelClicked != null) ChannelClicked(button.FeedName, entry.Title);
             }
+            else if (button.Parent == MusicPlaylistsList)
+            {
+                if (MusicPlaylistClicked != null) MusicPlaylistClicked(entry.GetContentFeedUrl() ?? button.FeedName, entry.Title);
+            }
+            else if (button.Parent == AlbumsList)
+            {
+                if (AlbumClicked != null) AlbumClicked(entry.GetContentFeedUrl() ?? button.FeedName, entry.Title);
+            }
+            else if (button.Parent == ArtistsList)
+            {
+                if (ArtistClicked != null) ArtistClicked(button.FeedName, entry.Title);
+            }
             else if (FeedClicked != null)
             {
                 FeedClicked(button.FeedName);
@@ -168,8 +202,9 @@ namespace YouTube.Views
             }
         }
 
-        // Saved playlists or subscribed channels, listed in a guide section that's hidden while there are none
-        private void RenderGuideList(LocalFeed store, Panel list, FrameworkElement section, string icon)
+        // Saved playlists or subscribed channels, listed in a guide section that's hidden while there are none, and
+        // while the mode isn't the one of the list
+        private void RenderGuideList(LocalFeed store, Panel list, FrameworkElement section, string icon, bool inMusicMode)
         {
             var entries = new List<Entry>(store.Feed.Entries);
             entries.Sort((a, b) => string.Compare(a.Title, b.Title, StringComparison.CurrentCultureIgnoreCase));
@@ -196,17 +231,32 @@ namespace YouTube.Views
                 list.Children.Add(button);
             }
 
-            section.Visibility = entries.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            section.Visibility = entries.Count > 0 && inMusicMode == music ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void RenderSubscriptions()
         {
-            RenderGuideList(LocalFeed.Subscriptions, SubscriptionsList, SubscriptionsSection, "FeedChannel");
+            RenderGuideList(LocalFeed.Subscriptions, SubscriptionsList, SubscriptionsSection, "FeedChannel", false);
         }
 
         private void RenderPlaylists()
         {
-            RenderGuideList(LocalFeed.Playlists, PlaylistsList, PlaylistsSection, "FeedPlaylist");
+            RenderGuideList(LocalFeed.Playlists, PlaylistsList, PlaylistsSection, "FeedPlaylist", false);
+        }
+
+        private void RenderArtists()
+        {
+            RenderGuideList(LocalFeed.Artists, ArtistsList, ArtistsSection, "FeedChannel", true);
+        }
+
+        private void RenderAlbums()
+        {
+            RenderGuideList(LocalFeed.Albums, AlbumsList, AlbumsSection, "FeedPlaylist", true);
+        }
+
+        private void RenderMusicPlaylists()
+        {
+            RenderGuideList(LocalFeed.MusicPlaylists, MusicPlaylistsList, MusicPlaylistsSection, "FeedPlaylist", true);
         }
     }
 }
